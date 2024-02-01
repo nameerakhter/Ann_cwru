@@ -1,2 +1,6 @@
 venv
 0hp.csv
+accuracy_plot.png
+tSNE_plot.png
+confusion_matrix.png
+output_results.docx
