@@ -1,10 +1,24 @@
 0hp.csv
 1hp.csv
 2hp.csv
-accuracy_plot.png
+
+accuracy_plot_1dcnn.png
+accuracy_plot_2dcnn.png
 accuracy_plot_ann.png
-tSNE_plot.png
+accuracy_plot.png
+
+tSNE_plot_1dcnn.png
+tSNE_plot_2dcnn.png
 tSNE_plot_ann.png
-confusion_matrix.png
+tSNE_plot.png
+confusion_matrix_1dcnn.png
+confusion_matrix_2dcnn.png
 confusion_matrix_ann.png
+confusion_matrix.png
+
 output_results1.docx
+
+accuracy_bar_chart_1d cnn.png
+accuracy_bar_chart_cnn.png
+accuracy_bar_chart_2dcnn.png
+accuracy_bar_chart_ann.png
