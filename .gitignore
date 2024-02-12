@@ -2,3 +2,10 @@ venv
 Dataset_0hp_load
 all_faults.csv
 all_faults_partial.csv
+4_LSTM_fault_classification.ipynb
+
+ann_cnn_combine_faults.ipynb4
+
+0hp.csv
+versions
+ann_cnn_combine_faults.ipynb
