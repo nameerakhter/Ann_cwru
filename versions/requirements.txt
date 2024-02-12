@@ -1,9 +1,0 @@
-scipy
-seaborn
-numpy
-pandas
-matplotlib
-scikit-learn
-tensorflow
-ipython
-python-docx
