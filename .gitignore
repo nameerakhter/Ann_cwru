@@ -35,3 +35,12 @@ tSNE_plot_cnn_GRU.png
 accuracy_plot_cnn_GRU.png
 confusion_matrix_cnn_GRU.png
 accuracy_bar_chart.png
+
+cnn_lstm_gru.ipynb
+tSNE_plot_1dcnn.png
+accuracy_plot_1dcnn.png
+confusion_matrix_1dcnn.png
+accuracy_bar_chart_1d cnn.png
+
+case1_results_ann_cnnlstm_cnngru.docx
+case2_results_ann_cnn_cnnlstm_cnngru.docx
