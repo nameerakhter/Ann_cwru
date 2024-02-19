@@ -148,35 +148,11 @@ def plot_tsne_before(X, Y):
                     alpha=0.3)
     st.pyplot(fig)
 
-# def plot_tsne_before(X, Y):
-#     X_t_sne = TSNE(n_components=2, learning_rate='auto', verbose=1, perplexity=40, n_iter=300).fit_transform(X)
-
-#     tSNEdf = pd.DataFrame(data=X_t_sne, columns=['t-SNE component 1', 't-SNE component 2'])
-#     tSNEdf['Fault'] = Y
-
-#     # Plot the PC-1 and PC-2
-#     fig, ax = plt.subplots(figsize=(10, 8))
-#     sns.scatterplot(x=tSNEdf['t-SNE component 1'], y=tSNEdf['t-SNE component 2'], hue='Fault',
-#                     data=tSNEdf,
-#                     legend="full",
-#                     alpha=0.3)
-#     return fig
-
-# plot_tsne_before(X, encoder.inverse_transform(np.argmax(OHE_Y, axis=1)))
-# plot_tsne_before(X, Y)
-
-
 def inv_Transform_result(y_pred):
     if len(y_pred.shape) > 1:  # Check if y_pred is multi-dimensional
         y_pred = y_pred.argmax(axis=1)  # Compute argmax along axis 1
     return encoder.inverse_transform(y_pred)  # Inverse transform the labels
 
-
-# def inv_Transform_result(y_pred):    
-#     encoder= LabelEncoder()
-#     y_pred = y_pred.argmax(axis=1)
-#     y_pred = encoder.inverse_transform(y_pred)
-#     return y_pred
 
 y_train_labels = np.argmax(y_train, axis=1)
 
@@ -199,24 +175,6 @@ def plot_tsne(X_train, y_train, encoder, model):
         legend="full",
         alpha=0.3)
     st.pyplot(fig) 
-
-# def plot_tsne_after(X_train, y_train_labels, encoder, model):
-#     encoder.fit(y_train_labels) 
-#     dummy_ann = models.Model(inputs=model.input, outputs=model.layers[-2].output)
-#     y_viz = dummy_ann.predict(X_train)
-    
-#     X_t_sne = TSNE(n_components=2, learning_rate='auto', verbose=1, perplexity=40, n_iter=300).fit_transform(y_viz)
-
-#     tSNEdf = pd.DataFrame(data=X_t_sne, columns=['T-SNE component 1', 'T-SNE component 2'])
-#     tSNEdf['Fault'] = inv_Transform_result(encoder, y_train_labels)
-
-#     # Plot the PC-1 and PC-2
-#     fig, ax = plt.subplots(figsize=(15, 8))
-#     sns.scatterplot(x=tSNEdf['T-SNE component 1'], y=tSNEdf['T-SNE component 2'], hue='Fault',
-#                     data=tSNEdf,
-#                     legend="full",
-#                     alpha=0.3)
-#     return fig
 
 def plot_accuracy(history):
     # Create Matplotlib figure
