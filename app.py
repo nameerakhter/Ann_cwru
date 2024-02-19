@@ -76,8 +76,8 @@ if data_option == "CWRU":
     if len(cwru_files) < 3:
         st.sidebar.warning("Please select at least three files from CWRU.")
     else:
-        st.sidebar.write("Selected files:")
-        st.sidebar.write(cwru_files)
+        # st.sidebar.write("Selected files:")
+        # st.sidebar.write(cwru_files)
         df, total_entries = load_cwru_data(cwru_files)
         motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
 elif data_option == "Noise Lab":
@@ -87,8 +87,8 @@ elif data_option == "Noise Lab":
     if len(noise_lab_files) < 3:
         st.sidebar.warning("Please select at least three files from Noise Lab.")
     else:
-        st.sidebar.write("Selected files:")
-        st.sidebar.write(noise_lab_files)
+        # st.sidebar.write("Selected files:")
+        # st.sidebar.write(noise_lab_files)
         df, total_entries = load_noise_lab_data(noise_lab_files)
         motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
 
@@ -148,21 +148,40 @@ def plot_tsne_before(X, Y):
                     alpha=0.3)
     st.pyplot(fig)
 
+# def plot_tsne_before(X, Y):
+#     X_t_sne = TSNE(n_components=2, learning_rate='auto', verbose=1, perplexity=40, n_iter=300).fit_transform(X)
 
+#     tSNEdf = pd.DataFrame(data=X_t_sne, columns=['t-SNE component 1', 't-SNE component 2'])
+#     tSNEdf['Fault'] = Y
+
+#     # Plot the PC-1 and PC-2
+#     fig, ax = plt.subplots(figsize=(10, 8))
+#     sns.scatterplot(x=tSNEdf['t-SNE component 1'], y=tSNEdf['t-SNE component 2'], hue='Fault',
+#                     data=tSNEdf,
+#                     legend="full",
+#                     alpha=0.3)
+#     return fig
 
 # plot_tsne_before(X, encoder.inverse_transform(np.argmax(OHE_Y, axis=1)))
-plot_tsne_before(X, Y)
+# plot_tsne_before(X, Y)
 
 
+def inv_Transform_result(y_pred):
+    if len(y_pred.shape) > 1:  # Check if y_pred is multi-dimensional
+        y_pred = y_pred.argmax(axis=1)  # Compute argmax along axis 1
+    return encoder.inverse_transform(y_pred)  # Inverse transform the labels
 
 
-def inv_Transform_result(y_pred):    
-    encoder= LabelEncoder()
-    y_pred = y_pred.argmax(axis=1)
-    y_pred = encoder.inverse_transform(y_pred)
-    return y_pred
+# def inv_Transform_result(y_pred):    
+#     encoder= LabelEncoder()
+#     y_pred = y_pred.argmax(axis=1)
+#     y_pred = encoder.inverse_transform(y_pred)
+#     return y_pred
+
+y_train_labels = np.argmax(y_train, axis=1)
 
 def plot_tsne(X_train, y_train, encoder, model):
+    encoder.fit(y_train_labels) 
     dummy_ann = models.Model(inputs=model.input,outputs=model.layers[-2].output)
     y_viz = dummy_ann.predict(X_train)
     
@@ -179,37 +198,70 @@ def plot_tsne(X_train, y_train, encoder, model):
         data=tSNEdf,
         legend="full",
         alpha=0.3)
-    plt.show()
+    st.pyplot(fig) 
+
+# def plot_tsne_after(X_train, y_train_labels, encoder, model):
+#     encoder.fit(y_train_labels) 
+#     dummy_ann = models.Model(inputs=model.input, outputs=model.layers[-2].output)
+#     y_viz = dummy_ann.predict(X_train)
+    
+#     X_t_sne = TSNE(n_components=2, learning_rate='auto', verbose=1, perplexity=40, n_iter=300).fit_transform(y_viz)
+
+#     tSNEdf = pd.DataFrame(data=X_t_sne, columns=['T-SNE component 1', 'T-SNE component 2'])
+#     tSNEdf['Fault'] = inv_Transform_result(encoder, y_train_labels)
+
+#     # Plot the PC-1 and PC-2
+#     fig, ax = plt.subplots(figsize=(15, 8))
+#     sns.scatterplot(x=tSNEdf['T-SNE component 1'], y=tSNEdf['T-SNE component 2'], hue='Fault',
+#                     data=tSNEdf,
+#                     legend="full",
+#                     alpha=0.3)
+#     return fig
 
 def plot_accuracy(history):
-    plt.plot(history.history['accuracy'],'go--')
-    plt.plot(history.history['val_accuracy'],'ro--')
-    plt.legend(['accuray','val_accuracy'])
-    plt.grid(color='k', linestyle='--', linewidth=0.5)
-    plt.title('Accuracy_plot')
-    plt.show()
+    # Create Matplotlib figure
+    fig, ax = plt.subplots()
+    ax.plot(history.history['accuracy'], 'go--')
+    ax.plot(history.history['val_accuracy'], 'ro--')
+    ax.legend(['accuracy', 'val_accuracy'])
+    ax.grid(color='k', linestyle='--', linewidth=0.5)
+    ax.set_title('Accuracy Plot')
+    
+    # Display the Matplotlib figure in Streamlit
+    st.pyplot(fig)
+
 
 def plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load):
-    plt.figure(figsize=(10,8))
-    cm = confusion_matrix(y_true_labels, y_pred_labels,normalize='true')
-    f = sns.heatmap(cm, annot=True,xticklabels=encoder.classes_,yticklabels=encoder.classes_, cmap=plt.cm.Blues)
-    plt.title(f'Confusion matrix for {motor_load} motor load ANN')
-    plt.yticks(rotation=0)
-    plt.show()
+    # Create confusion matrix
+    cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+    
+    # Create Matplotlib figure
+    fig, ax = plt.subplots(figsize=(10, 8))
+    sns.heatmap(cm, annot=True, xticklabels=encoder.classes_, yticklabels=encoder.classes_, cmap=plt.cm.Blues, ax=ax)
+    ax.set_title(f'Confusion matrix for {motor_load} motor load ANN')
+    ax.yaxis.set_tick_params(rotation=0)
+    
+    # Display the Matplotlib figure in Streamlit
+    st.pyplot(fig)
+
 
 def plot_diagonal_values(cm, encoder, motor_load):
     diagonal_values = np.diag(cm)
 
-    plt.figure(figsize=(10, 4))
-    bars =plt.bar(encoder.classes_, diagonal_values, color='blue')
-    plt.title(f'Diagonal Values for {motor_load} motor load ANN')
-    plt.xlabel('Fault Classes')
-    plt.ylabel('Percentage')
+    # Create Matplotlib figure
+    fig, ax = plt.subplots(figsize=(10, 4))
+    bars = ax.bar(encoder.classes_, diagonal_values, color='blue')
+    ax.set_title(f'Diagonal Values for {motor_load} motor load ANN')
+    ax.set_xlabel('Fault Classes')
+    ax.set_ylabel('Percentage')
 
     # Annotations
     for bar, value in zip(bars, diagonal_values):
-        plt.text(bar.get_x() + bar.get_width()/2, bar.get_height(), f'{value:.2%}',ha='center', va='bottom', color='red', fontsize=10)
-    plt.show()
+        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height(), f'{value:.2%}', ha='center', va='bottom', color='red', fontsize=10)
+    
+    # Display the Matplotlib figure in Streamlit
+    st.pyplot(fig)
+
 
 def train_ann(X, Y, encoder):
     # Split the data into training and testing sets
@@ -276,21 +328,23 @@ def train_ann(X, Y, encoder):
 #     return cnn_model_1d, history_cnn_1d, X_train, X_test, y_train, y_test
 
 
-# st.sidebar.title("Model Selection")
-# model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN"))
+st.sidebar.title("Model Selection")
+model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN"))
 
-# if model_option == "ANN":
-#     st.write("ANN")
+if model_option == "ANN":
+    st.title("ANN model results")
     
-#     model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
-#     plot_tsne(X_train, y_train, encoder, model)
-#     plot_accuracy(history)
-#     y_pred = model.predict(X_test)
-#     y_pred_labels = inv_Transform_result(y_pred)
-#     y_true_labels = inv_Transform_result(y_test)
-#     plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-#     cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-#     plot_diagonal_values(cm, encoder, motor_load)
+    model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
+    plot_tsne(X_train, y_train_labels, encoder, model)
+    plot_accuracy(history)
+    y_pred = model.predict(X_test)
+    y_pred_labels = inv_Transform_result(y_pred)
+    y_true_labels = inv_Transform_result(y_test)
+    plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+    cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+    plot_diagonal_values(cm, encoder, motor_load)
+    
+
 
 # elif model_option == "1D CNN":
 #     st.write("You selected 1D CNN model.")
