@@ -17,82 +17,94 @@ from sklearn.manifold import TSNE
 
 max_entries_per_file_cwru = 120000
 max_entries_per_file_noise_lab = 512000
-encoder= LabelEncoder()
+encoder = LabelEncoder()
 
-
-def load_cwru_data(file_names_to_select):
+def load_cwru_data(files):
     df = pd.DataFrame(columns=['DE_data', 'fault'])
     total_entries = 0
     
-    for file_name in file_names_to_select:
-        path = os.path.join("/IITR/Dataset/CWRU", file_name)
-    
-        mat = scipy.io.loadmat(path)
-    
-        if file_name == 'Normal 2.mat':
-            key_name = list(mat.keys())[4]
+    for file in files:
+        if file.name.endswith('.mat'):
+            mat = scipy.io.loadmat(file)
+            
+            if 'Normal' in file.name:
+                key_name = list(mat.keys())[4]
+            else:
+                key_name = list(mat.keys())[3]
+            
+            DE_data = mat.get(key_name)
+            fault = np.full((len(DE_data), 1), file.name[:-4])
+            
+            df_temp = pd.DataFrame({'DE_data': np.ravel(DE_data), 'fault': np.ravel(fault)})
+            total_entries += len(df_temp)
+            
+            if len(df_temp) <= max_entries_per_file_cwru:
+                df = pd.concat([df, df_temp], axis=0)
+            else:
+                df = pd.concat([df, df_temp.head(max_entries_per_file_cwru)], axis=0)
         else:
-            key_name = list(mat.keys())[3]
-        
-        DE_data = mat.get(key_name)
-        fault = np.full((len(DE_data), 1), file_name[:-4])
-    
-        df_temp = pd.DataFrame({'DE_data': np.ravel(DE_data), 'fault': np.ravel(fault)})
-        total_entries += len(df_temp)
-    
-        if len(df_temp) <= max_entries_per_file_cwru:
-            df = pd.concat([df, df_temp], axis=0)
-        else:
-            df = pd.concat([df, df_temp.head(max_entries_per_file_cwru)], axis=0)
+            st.warning(f"Ignoring file: {file.name}. Only .mat files are supported for CWRU data.")
     
     return df, total_entries
 
-def load_noise_lab_data(file_names_to_select):
+def load_noise_lab_data(files):
     combined_data = pd.DataFrame()
     total_entries = 0
     
-    for file_name in file_names_to_select:
-        path = os.path.join("/IITR/Dataset/Noise_Lab", file_name)
-        data = pd.read_csv(path)
-        
-        y_axis = data['1'].head(max_entries_per_file_noise_lab)
-        
-        # Create 'fault' column based on file name
-        fault_type = file_name.split('_')[0]
-        y_axis = pd.DataFrame({'1': y_axis, 'fault': fault_type})
-        total_entries += len(y_axis)
-        
-        combined_data = pd.concat([combined_data, y_axis], ignore_index=True)
+    for file in files:
+        if file.name.endswith('.csv'):
+            data = pd.read_csv(file)
+            y_axis = data['1'].head(max_entries_per_file_noise_lab)
+            fault_type = file.name.split('_')[0]
+            y_axis = pd.DataFrame({'1': y_axis, 'fault': fault_type})
+            total_entries += len(y_axis)
+            combined_data = pd.concat([combined_data, y_axis], ignore_index=True)
+        else:
+            st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
     
     return combined_data, total_entries
 
-st.sidebar.title("Data Selection")
+def prepare_data(df, win_len, stride):
+    X = []
+    Y = []
 
+    for faults in df['fault'].unique():
+        df_temp_2 = df[df['fault'] == faults]
+        for i in np.arange(0, len(df_temp_2) - (win_len), stride):
+            temp = df_temp_2.iloc[i:i + win_len, :-1].values
+            X.append(temp)
+            Y.append(df_temp_2.iloc[i + win_len, -1])
+
+    X = np.array(X)
+    X = X.reshape((X.shape[0], win_len))
+
+    Y = np.array(Y)
+    encoder.fit(Y)
+    encoded_Y = encoder.transform(Y)
+    OHE_Y = to_categorical(encoded_Y)
+
+    return X, OHE_Y, Y
+
+# UI components
+st.sidebar.title("Data Selection")
 data_option = st.sidebar.radio("Select Data Source", ("CWRU", "Noise Lab"))
 
 if data_option == "CWRU":
-    st.sidebar.write("Select at least three files from CWRU:")
-    cwru_files = st.sidebar.multiselect("CWRU Files", ['Normal 0.mat', 'Normal 1.mat','Normal 2.mat','B007 0.mat', 'B007 1.mat', 'B007 2.mat','OR007@6 0.mat','OR007@6 1.mat','OR007@6 2.mat',  'IR007 0.mat', 'IR007 1.mat', 'IR007 2.mat',])
-    if len(cwru_files) < 3:
-        st.sidebar.warning("Please select at least three files from CWRU.")
-    else:
-        # st.sidebar.write("Selected files:")
-        # st.sidebar.write(cwru_files)
-        df, total_entries = load_cwru_data(cwru_files)
-        motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
+    st.sidebar.write("Upload at least three files from CWRU:")
+    cwru_files = st.sidebar.file_uploader("Upload CWRU Files", accept_multiple_files=True)
+
 elif data_option == "Noise Lab":
-    st.sidebar.write("Select at least three files from Noise Lab:")
-    noise_lab_files = st.sidebar.multiselect("Noise Lab Files", ['Normal_NL.csv','Normal_WL.csv', 'B_NL.csv', 'B_WL.csv','IR_NL.csv', 'IR_WL.csv','CF6_NL.csv', 'CF6_WL.csv', 'CF9_NL.csv','OR6_NL.csv', 'OR6_WL.csv', 'OR9_NL.csv', 'OR9_WL.csv', 'CF9_WL.csv'])
-    
-    if len(noise_lab_files) < 3:
-        st.sidebar.warning("Please select at least three files from Noise Lab.")
-    else:
-        # st.sidebar.write("Selected files:")
-        # st.sidebar.write(noise_lab_files)
-        df, total_entries = load_noise_lab_data(noise_lab_files)
-        motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
+    st.sidebar.write("Upload at least three files from Noise Lab:")
+    noise_lab_files = st.sidebar.file_uploader("Upload Noise Lab Files", accept_multiple_files=True)
 
+# Process uploaded files
+if data_option == "CWRU" and cwru_files:
+    df, total_entries = load_cwru_data(cwru_files)
+    motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
 
+elif data_option == "Noise Lab" and noise_lab_files:
+    df, total_entries = load_noise_lab_data(noise_lab_files)
+    motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
 
 if len(df) > 0:
     st.title("Data Overview")
@@ -103,9 +115,12 @@ if len(df) > 0:
     csv_filename = f'{motor_load}.csv'
     df.to_csv(csv_filename, index=False)
     st.write(f"Data saved to {csv_filename}")
-    
 
-encoder = LabelEncoder()
+
+
+
+
+
 
 def prepare_data(df, win_len, stride):
     X = []
@@ -134,6 +149,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, OHE_Y, test_size=0.3, ran
 st.write(f'Training Data Shape:{X_train.shape}')
 st.write(f'Testing Data Shape:{X_test.shape}')
 
+
 def plot_tsne_before(X, Y):
     X_t_sne = TSNE(n_components=2, learning_rate='auto',verbose=1, perplexity=40, n_iter=300).fit_transform(X)
 
@@ -147,6 +163,10 @@ def plot_tsne_before(X, Y):
                     legend="full",
                     alpha=0.3)
     st.pyplot(fig)
+plot_tsne_before(X,Y)
+y_train_labels = np.argmax(y_train, axis=1)
+
+
 
 def inv_Transform_result(y_pred):
     if len(y_pred.shape) > 1:  # Check if y_pred is multi-dimensional
@@ -154,7 +174,6 @@ def inv_Transform_result(y_pred):
     return encoder.inverse_transform(y_pred)  # Inverse transform the labels
 
 
-y_train_labels = np.argmax(y_train, axis=1)
 
 def plot_tsne(X_train, y_train, encoder, model):
     encoder.fit(y_train_labels) 
@@ -219,6 +238,8 @@ def plot_diagonal_values(cm, encoder, motor_load):
     
     # Display the Matplotlib figure in Streamlit
     st.pyplot(fig)
+
+
 
 
 def train_ann(X, Y, encoder):
@@ -291,11 +312,6 @@ model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN"))
 
 if model_option == "ANN":
     st.title("ANN model results")
-    st.write(len(encoder.classes_))
-    st.write(X_test.shape)
-    st.write(y_test.shape)
-    st.write(X_train.shape)
-    st.write(y_train.shape)
     
     model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
     plot_tsne(X_train, y_train_labels, encoder, model)
@@ -311,11 +327,6 @@ if model_option == "ANN":
 
 elif model_option == "1D CNN":
     st.write("You selected 1D CNN model.")
-    st.write(len(encoder.classes_))
-    st.write(X_test.shape)
-    st.write(y_test.shape)
-    st.write(X_train.shape)
-    st.write(y_train.shape)
     
     model, history, X_train, X_test, y_train, y_test = train_cnn(X_train, y_train, encoder)
     
