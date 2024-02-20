@@ -245,45 +245,45 @@ def train_ann(X, Y, encoder):
     return model, history, X_train, X_test, y_train, y_test
 
 
-# def train_cnn(X, Y, encoder):
-#     # Split the data into training and testing sets
-#     X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.3, random_state=42)
-#     np.random.seed(42)
-#     tf.random.set_seed(42)
+def train_cnn(X, Y, encoder):
+    # Split the data into training and testing sets
+    X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.3, random_state=42)
+    np.random.seed(42)
+    tf.random.set_seed(42)
 
-#     # data has the shape (number_of_samples, win_len, 1)
-#     input_shape = (1024, 1)
+    # data has the shape (number_of_samples, win_len, 1)
+    input_shape = (1024, 1)
 
-#     cnn_model_1d = models.Sequential()
+    cnn_model_1d = models.Sequential()
 
-#     # Conv1D layer for 1D convolution
-#     cnn_model_1d.add(Conv1D(32, kernel_size=3, activation='relu', input_shape=input_shape, padding='same'))
-#     cnn_model_1d.add(MaxPooling1D(pool_size=2, strides=5, padding='same'))
+    # Conv1D layer for 1D convolution
+    cnn_model_1d.add(Conv1D(32, kernel_size=3, activation='relu', input_shape=input_shape, padding='same'))
+    cnn_model_1d.add(MaxPooling1D(pool_size=2, strides=5, padding='same'))
 
-#     # Conv1D layer for 1D convolution
-#     cnn_model_1d.add(Conv1D(64, kernel_size=3, activation='relu', padding='same'))
-#     cnn_model_1d.add(MaxPooling1D(pool_size=2, strides=3, padding='same'))
+    # Conv1D layer for 1D convolution
+    cnn_model_1d.add(Conv1D(64, kernel_size=3, activation='relu', padding='same'))
+    cnn_model_1d.add(MaxPooling1D(pool_size=2, strides=3, padding='same'))
 
-#     cnn_model_1d.add(Flatten())
-#     cnn_model_1d.add(Dense(128, activation='relu'))
-#     cnn_model_1d.add(Dense(len(encoder.classes_), activation='softmax'))
+    cnn_model_1d.add(Flatten())
+    cnn_model_1d.add(Dense(128, activation='relu'))
+    cnn_model_1d.add(Dense(len(encoder.classes_), activation='softmax'))
 
-#     cnn_model_1d.summary()
+    cnn_model_1d.summary()
 
-#     cnn_model_1d.compile(loss='categorical_crossentropy', optimizer='adam', metrics=['accuracy'])
-#     batch_size = 100
-#     epochs = 15
-#     history_cnn_1d = cnn_model_1d.fit(
-#         X_train,
-#         y_train,
-#         batch_size=batch_size,
-#         epochs=epochs,
-#         verbose=1,
-#         validation_data=(X_test, y_test),
-#         shuffle=True
-#     )
 
-#     return cnn_model_1d, history_cnn_1d, X_train, X_test, y_train, y_test
+    cnn_model_1d.compile(loss='categorical_crossentropy', optimizer='adam', metrics=['accuracy'])
+    batch_size = 100
+    epochs = 15
+    history_cnn_1d = cnn_model_1d.fit(
+        X_train,
+        y_train,
+        batch_size=batch_size,
+        epochs=epochs,
+        verbose=1,
+        validation_data=(X_test, y_test),
+        shuffle=True
+    )
+    return cnn_model_1d, history_cnn_1d, X_train, X_test, y_train, y_test
 
 
 st.sidebar.title("Model Selection")
@@ -291,6 +291,11 @@ model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN"))
 
 if model_option == "ANN":
     st.title("ANN model results")
+    st.write(len(encoder.classes_))
+    st.write(X_test.shape)
+    st.write(y_test.shape)
+    st.write(X_train.shape)
+    st.write(y_train.shape)
     
     model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
     plot_tsne(X_train, y_train_labels, encoder, model)
@@ -304,19 +309,24 @@ if model_option == "ANN":
     
 
 
-# elif model_option == "1D CNN":
-#     st.write("You selected 1D CNN model.")
+elif model_option == "1D CNN":
+    st.write("You selected 1D CNN model.")
+    st.write(len(encoder.classes_))
+    st.write(X_test.shape)
+    st.write(y_test.shape)
+    st.write(X_train.shape)
+    st.write(y_train.shape)
     
-#     model, history, X_train, X_test, y_train, y_test = train_cnn(X, Y, encoder)
+    model, history, X_train, X_test, y_train, y_test = train_cnn(X_train, y_train, encoder)
     
-#     plot_tsne(X_train, y_train, encoder, model)
-#     plot_accuracy(history)
-#     y_pred = model.predict(X_test)
-#     y_pred_labels = inv_Transform_result(y_pred)
-#     y_true_labels = inv_Transform_result(y_test)
-#     plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-#     cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-#     plot_diagonal_values(cm, encoder, motor_load)
+    plot_tsne(X_train, y_train, encoder, model)
+    plot_accuracy(history)
+    y_pred = model.predict(X_test)
+    y_pred_labels = inv_Transform_result(y_pred)
+    y_true_labels = inv_Transform_result(y_test)
+    plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+    cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+    plot_diagonal_values(cm, encoder, motor_load)
 
 
 

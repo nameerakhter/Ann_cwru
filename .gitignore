@@ -50,7 +50,13 @@ updated_output_results.pdf
 updated_output_results.docx
 
 .csv
+0.csv
 1hp.csv
 2hp.csv
 NL.csv
 WL.csv
+combined_data.csv
+cwru_data.csv
+Noise Lab_data.csv
+noise_Lab_data.csv
+new.py
