@@ -20,8 +20,9 @@ max_entries_per_file_noise_lab = 512000
 encoder = LabelEncoder()
 
 def load_cwru_data(files):
-    df = pd.DataFrame(columns=['DE_data', 'fault'])
+    dfs = []
     total_entries = 0
+    combined_df = pd.DataFrame()  # Initialize an empty DataFrame to concatenate later
     
     for file in files:
         if file.name.endswith('.mat'):
@@ -38,17 +39,20 @@ def load_cwru_data(files):
             df_temp = pd.DataFrame({'DE_data': np.ravel(DE_data), 'fault': np.ravel(fault)})
             total_entries += len(df_temp)
             
+            dfs.append(df_temp)
             if len(df_temp) <= max_entries_per_file_cwru:
-                df = pd.concat([df, df_temp], axis=0)
+                combined_df = pd.concat([combined_df, df_temp], axis=0)  # Concatenate with combined_df
             else:
-                df = pd.concat([df, df_temp.head(max_entries_per_file_cwru)], axis=0)
+                combined_df = pd.concat([combined_df, df_temp.head(max_entries_per_file_cwru)], axis=0)  # Concatenate with combined_df
+
         else:
             st.warning(f"Ignoring file: {file.name}. Only .mat files are supported for CWRU data.")
     
-    return df, total_entries
+    return combined_df, dfs, total_entries
+
 
 def load_noise_lab_data(files):
-    combined_data = pd.DataFrame()
+    combined_df = pd.DataFrame()
     total_entries = 0
     
     for file in files:
@@ -58,78 +62,76 @@ def load_noise_lab_data(files):
             fault_type = file.name.split('_')[0]
             y_axis = pd.DataFrame({'1': y_axis, 'fault': fault_type})
             total_entries += len(y_axis)
-            combined_data = pd.concat([combined_data, y_axis], ignore_index=True)
+            combined_df = pd.concat([combined_df, y_axis], ignore_index=True)
         else:
             st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
     
-    return combined_data, total_entries
+    return combined_df, total_entries
 
-def prepare_data(df, win_len, stride):
-    X = []
-    Y = []
-
-    for faults in df['fault'].unique():
-        df_temp_2 = df[df['fault'] == faults]
-        for i in np.arange(0, len(df_temp_2) - (win_len), stride):
-            temp = df_temp_2.iloc[i:i + win_len, :-1].values
-            X.append(temp)
-            Y.append(df_temp_2.iloc[i + win_len, -1])
-
-    X = np.array(X)
-    X = X.reshape((X.shape[0], win_len))
-
-    Y = np.array(Y)
-    encoder.fit(Y)
-    encoded_Y = encoder.transform(Y)
-    OHE_Y = to_categorical(encoded_Y)
-
-    return X, OHE_Y, Y
-
-# UI components
-# Process uploaded files
-# if 'df' not in globals():
-#     st.warning("⚠️ Please upload the data.")
 
 st.sidebar.title("Data Selection")
-data_option = st.sidebar.radio("Select Data Source", ("CWRU", "Noise Lab"))
+data_option = st.sidebar.radio("Select File format you are uploading:", (".mat", ".csv"))
 
-if data_option == "CWRU":
+if data_option == ".mat":
     st.sidebar.write("Caution⚠️: For best results Upload at least three files from CWRU")
     cwru_files = st.sidebar.file_uploader("Upload CWRU Files", accept_multiple_files=True)
 
-elif data_option == "Noise Lab":
+elif data_option == ".csv":
     st.sidebar.write("Caution⚠️: For best results Upload at least three files from Noise Lab:")
     noise_lab_files = st.sidebar.file_uploader("Upload Noise Lab Files", accept_multiple_files=True)
 
 # Process uploaded files
-if data_option == "CWRU" and cwru_files:
-    df, total_entries = load_cwru_data(cwru_files)
+if data_option == ".mat" and cwru_files:
+    combined_df, dfs, total_entries = load_cwru_data(cwru_files)
     motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
+    st.title("Visualise the files you uploaded")
+    expander = st.expander("expand to see plot for individual files", expanded=False)
+    with expander:
+        for i, df_temp in enumerate(dfs):  
+            st.subheader(f"Plot of DE_data for {cwru_files[i].name[:-4]}")
+            fig, ax = plt.subplots()  # create a new figure
+            ax.plot(df_temp['DE_data'])
+            ax.set_xlabel('Index')
+            ax.set_ylabel('DE_data')
+            ax.set_title(f'DE_data for {cwru_files[i].name[:-4]}')
+            st.pyplot(fig)  
 
-elif data_option == "Noise Lab" and noise_lab_files:
-    df, total_entries = load_noise_lab_data(noise_lab_files)
+
+elif data_option == ".csv" and noise_lab_files:
+    combined_df, total_entries = load_noise_lab_data(noise_lab_files)
     motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
+    
+    if combined_df.empty:
+        st.warning("No data loaded. Please check your files.")
+    else:
+        st.title("Visualize the files you uploaded")
+        expander = st.expander("Expand to see plot for individual files", expanded=False)
+        with expander:
+            for i, file in enumerate(noise_lab_files):  
+                if file.name.endswith('.csv'):
+                    st.subheader(f"Plot of Sensor Data for {file.name[:-4]}")
+                    fig, ax = plt.subplots()  # create a new figure
+                    ax.plot(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
+                    ax.set_xlabel('Frequency')
+                    ax.set_ylabel('DE data')
+                    ax.set_title(f'DE Data for {file.name[:-4]}')
+                    # ax.set_xticks(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
+                    st.pyplot(fig)
+                else:
+                    st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
 
-if 'df' in globals() and len(df) > 0:
+
+if 'combined_df' in globals() and len(combined_df) > 0:
     st.title("Data Overview")
     expander = st.expander("expand to see data overview", expanded=False)
     with expander:
         st.write("Data loaded successfully!")
         st.write(f"Total entries selected: {total_entries}")
-        st.write(df)
+        st.write(combined_df)
         
         csv_filename = f'{motor_load}.csv'
-        df.to_csv(csv_filename, index=False)
+        combined_df.to_csv(csv_filename, index=False)
         st.write(f"Data saved to {csv_filename}")
-    # st.title("Data Overview")
-    # st.write("Data loaded successfully!")
-    # st.write(f"Total entries selected: {total_entries}")
-    # st.write(df)
-    
-    # csv_filename = f'{motor_load}.csv'
-    # df.to_csv(csv_filename, index=False)
-    # st.write(f"Data saved to {csv_filename}")
-
 
 
 def prepare_data(df, win_len, stride):
@@ -154,7 +156,7 @@ def prepare_data(df, win_len, stride):
     return X, OHE_Y, Y
 
 try:
-    X, OHE_Y, Y = prepare_data(df, 1024, 512)
+    X, OHE_Y, Y = prepare_data(combined_df, 1024, 512)
     X_train, X_test, y_train, y_test = train_test_split(X, OHE_Y, test_size=0.3, random_state=42, shuffle=True)
 
     st.write(f'Training Data Shape:{X_train.shape}')
@@ -174,7 +176,7 @@ try:
                         legend="full",
                         alpha=0.3)
         st.pyplot(fig)
-    expander = st.expander("Visualise original data here", expanded=False)
+    expander = st.expander("Expland to see the plot of combined data here", expanded=False)
     with expander:
         plot_tsne_before(X,Y)
     y_train_labels = np.argmax(y_train, axis=1)
@@ -182,8 +184,8 @@ try:
 
 
     def inv_Transform_result(y_pred):
-        if len(y_pred.shape) > 1:  # Check if y_pred is multi-dimensional
-            y_pred = y_pred.argmax(axis=1)  # Compute argmax along axis 1
+        if len(y_pred.shape) > 1:  
+            y_pred = y_pred.argmax(axis=1)  
         return encoder.inverse_transform(y_pred)  # Inverse transform the labels
 
 
@@ -398,7 +400,7 @@ try:
         model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
         # Train the model
-        history = model.fit(X_train, y_train, epochs=30, batch_size=64, validation_split=0.2, shuffle=True)
+        history = model.fit(X_train, y_train, epochs=30, batch_size=10, validation_split=0.2, shuffle=True)
 
         # Evaluate the model on test data
         loss, accuracy = model.evaluate(X_test, y_test)
@@ -478,17 +480,11 @@ except NameError:
     pass  # Do nothing if df is not defined
 
 
-
-    # Signal plot 
-    # Div 
-
-
-
-
-
-
-
-
 # ("Noise Lab Files", ['Normal_NL.csv','Normal_WL.csv', 'B_NL.csv', 'B_WL.csv','IR_NL.csv', 'IR_WL.csv','CF6_NL.csv', 'CF6_WL.csv', 'CF9_NL.csv','OR6_NL.csv', 'OR6_WL.csv', 'OR9_NL.csv', 'OR9_WL.csv' 'CF9_WL.csv'])
     
     # ("CWRU Files", ['Normal 0.mat', 'Normal 1.mat','Normal 2.mat','B007 0.mat', 'B007 1.mat', 'B007 2.mat','OR007@6 0.mat','OR007@6 1.mat','OR007@6 2.mat',  'IR007 0.mat', 'IR007 1.mat', 'IR007 2.mat',])
+
+
+
+
+
