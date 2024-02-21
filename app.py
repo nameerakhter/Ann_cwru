@@ -10,7 +10,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix
 import tensorflow as tf
-from tensorflow.keras import models
+from tensorflow.keras import models, layers
 from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten
 from tensorflow.keras.utils import to_categorical
 from sklearn.manifold import TSNE
@@ -111,7 +111,8 @@ elif data_option == "Noise Lab" and noise_lab_files:
     motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
 
 if 'df' in globals() and len(df) > 0:
-    expander = st.expander("**Data Overview**", expanded=False)
+    st.title("Data Overview")
+    expander = st.expander("expand to see data overview", expanded=False)
     with expander:
         st.write("Data loaded successfully!")
         st.write(f"Total entries selected: {total_entries}")
@@ -173,7 +174,6 @@ try:
                         legend="full",
                         alpha=0.3)
         st.pyplot(fig)
-    
     expander = st.expander("Visualise original data here", expanded=False)
     with expander:
         plot_tsne_before(X,Y)
@@ -319,9 +319,97 @@ try:
         )
         return cnn_model_1d, history_cnn_1d, X_train, X_test, y_train, y_test
 
+    def train_lstm_model(X, Y, encoder):
+        np.random.seed(42)
 
-    st.sidebar.title("Model Selection")
-    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN"))
+        model = models.Sequential()
+
+        # CNN_1
+        model.add(layers.Conv1D(50, kernel_size=20, strides=1, activation='relu', input_shape=(1024, 1))) 
+        model.add(layers.Conv1D(30, kernel_size=10, strides=1, activation='relu')) 
+        model.add(layers.MaxPooling1D(pool_size=2, strides=1))
+
+        # CNN_2
+        model.add(layers.Conv1D(50, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.Conv1D(40, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.MaxPooling1D(pool_size=2, strides=2))
+
+        model.add(layers.Conv1D(30, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.Conv1D(30, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.MaxPooling1D(pool_size=2, strides=2))
+
+        # Reshape output of last convolutional layer to match LSTM input size
+        model.add(layers.Reshape((-1, 30)))
+
+        # LSTM
+        model.add(layers.LSTM(60, return_sequences=True))
+        model.add(layers.LSTM(30))
+        # model.add(layers.Dense(30, activation='relu'))
+        model.add(layers.Dense(len(encoder.classes_), activation='softmax'))
+
+        # Display model summary
+        model.summary()
+
+        # Compile the model
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+
+        # Train the model
+        history = model.fit(X_train, y_train, epochs=50, batch_size=64, validation_split=0.2, shuffle=True)
+
+        # Evaluate the model on test data
+        loss, accuracy = model.evaluate(X_test, y_test)
+
+        return model, history, loss, accuracy
+    
+
+
+    def train_gru_model(X, Y, encoder):
+        np.random.seed(42)
+
+        model = models.Sequential()
+
+        # CNN_1
+        model.add(layers.Conv1D(50, kernel_size=20, strides=1, activation='relu', input_shape=(1024, 1))) 
+        model.add(layers.Conv1D(30, kernel_size=10, strides=1, activation='relu')) 
+        model.add(layers.MaxPooling1D(pool_size=2, strides=1))
+
+        # CNN_2
+        model.add(layers.Conv1D(50, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.Conv1D(40, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.MaxPooling1D(pool_size=2, strides=2))
+
+        model.add(layers.Conv1D(30, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.Conv1D(30, kernel_size=6, strides=1, activation='relu'))
+        model.add(layers.MaxPooling1D(pool_size=2, strides=2))
+
+        # Reshape output of last convolutional layer to match LSTM input size
+        model.add(layers.Reshape((-1, 30)))
+
+        # LSTM
+        model.add(layers.GRU(60, return_sequences=True))
+        model.add(layers.GRU(30))
+        # model.add(layers.Dense(30, activation='relu'))
+        model.add(layers.Dense(len(encoder.classes_), activation='softmax'))
+
+        # Display model summary
+        model.summary()
+
+        # Compile the model
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+
+        # Train the model
+        history = model.fit(X_train, y_train, epochs=30, batch_size=64, validation_split=0.2, shuffle=True)
+
+        # Evaluate the model on test data
+        loss, accuracy = model.evaluate(X_test, y_test)
+
+        return model, history, loss, accuracy
+
+
+
+    st.sidebar.title("Select your Model")
+    # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
+    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU"))
 
     if model_option == "ANN":
         st.title("ANN model results")
@@ -348,6 +436,37 @@ try:
             plot_tsne(X_train, y_train, encoder, model)
             plot_accuracy(history)
             y_pred = model.predict(X_test)
+            y_pred_labels = inv_Transform_result(y_pred)
+            y_true_labels = inv_Transform_result(y_test)
+            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+            plot_diagonal_values(cm, encoder, motor_load)
+
+
+    elif model_option == "1D CNN+LSTM":
+        st.title("1D CNN+LSTM Model results")
+        expander = st.expander("See Results here", expanded=False)
+        with expander:
+            lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_lstm_model(X_train, y_train, encoder)
+            
+            plot_tsne(X_train, y_train, encoder, lstm_model)
+            plot_accuracy(lstm_history)
+            y_pred = lstm_model.predict(X_test)
+            y_pred_labels = inv_Transform_result(y_pred)
+            y_true_labels = inv_Transform_result(y_test)
+            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+            plot_diagonal_values(cm, encoder, motor_load)
+
+    elif model_option == "1D CNN+GRU":
+        st.title("1D CNN+GRU Model results")
+        expander = st.expander("See Results here", expanded=False)
+        with expander:
+            lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_gru_model(X_train, y_train, encoder)
+            
+            plot_tsne(X_train, y_train, encoder, lstm_model)
+            plot_accuracy(lstm_history)
+            y_pred = lstm_model.predict(X_test)
             y_pred_labels = inv_Transform_result(y_pred)
             y_true_labels = inv_Transform_result(y_test)
             plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
