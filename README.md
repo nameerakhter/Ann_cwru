@@ -19,6 +19,22 @@ Artificial Neural Networks (ANN): A basic neural network architecture is employe
 
 1D CNN + Gated Recurrent Unit (GRU): Similar to the LSTM combination, this architecture integrates 1D CNN with GRU cells for capturing temporal dependencies in the vibration signals.
 
+<hr>  
+<div style="display: flex; justify-content: Center;">
+  
+## This is how the streamlit app will look like
+  
+![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/ce6aa6e5-20ba-4ffd-8903-aa70697d3cc9) ![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/43f2ad65-66f0-492d-9c14-3f7e3ebef997) ![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/c97fed42-6ec5-4beb-82dc-1e02bc814b87)
+
+<div></div> <div></div>
+
+![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/79b62e42-b287-4677-9d40-1f3db8d0cefa)
+
+
+
+</div>
+
+
 ## Usage
 Clone the repository:
 
