@@ -4,6 +4,30 @@
 
 This repository contains code for performing vibration signal analysis on the Case Western Reserve University (CWRU) dataset for accurate fault detection utilizing deep learning techniques. The project aims to develop and compare the performance of various deep learning architectures including Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), 1D CNN combined with Long Short-Term Memory (LSTM), and 1D CNN combined with Gated Recurrent Unit (GRU).
 
+Overview
+Vibration signal analysis is crucial in detecting faults in rotating machinery, and the CWRU dataset provides a rich source of real-world vibration data for this purpose. Deep learning techniques have shown promising results in fault detection tasks due to their ability to automatically learn intricate patterns from raw sensor data.
+
+Dataset
+The Case Western Reserve University (CWRU) bearing dataset is widely used for research in machinery fault diagnosis. It consists of vibration signals collected from various faults occurring in bearings under different operating conditions. The dataset provides a valuable resource for training and evaluating fault detection models.
+
+Techniques Used
+Artificial Neural Networks (ANN): A basic neural network architecture is employed to learn patterns from vibration signals for fault detection.
+
+1D Convolutional Neural Networks (1D CNN): Convolutional layers are utilized to automatically extract relevant features from the 1D vibration signal data.
+
+1D CNN + Long Short-Term Memory (LSTM): This architecture combines the feature extraction capabilities of 1D CNN with the sequential learning ability of LSTM networks.
+
+1D CNN + Gated Recurrent Unit (GRU): Similar to the LSTM combination, this architecture integrates 1D CNN with GRU cells for capturing temporal dependencies in the vibration signals.
+
+## Usage
+Clone the repository:
+
+```bash
+git clone https://github.com/your_username/vibration-analysis.git](https://github.com/nameerakhter/Ann_cwru.git
+```
+
+<hr>
+
 ### Installation
 
 To run this project, you'll need to install the required dependencies. Open your terminal and run the following command:
