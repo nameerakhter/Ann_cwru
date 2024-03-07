@@ -19,6 +19,8 @@ Artificial Neural Networks (ANN): A basic neural network architecture is employe
 
 1D CNN + Gated Recurrent Unit (GRU): Similar to the LSTM combination, this architecture integrates 1D CNN with GRU cells for capturing temporal dependencies in the vibration signals.
 
+Also added a code for manual feature extraction
+
 <hr>  
 <div style="display: flex; justify-content: Center;">
   
