@@ -16,6 +16,12 @@ from tensorflow.keras.utils import to_categorical
 from sklearn.manifold import TSNE
 from sklearn.svm import SVC
 from tensorflow.keras.layers import Conv2D, MaxPooling2D, Conv1D,MaxPooling1D, Reshape
+import numpy as np
+from scipy.stats import kurtosis, skew, entropy
+from scipy.signal import find_peaks
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.neighbors import NeighborhoodComponentsAnalysis
+
 
 
 
@@ -462,14 +468,71 @@ try:
         return accuracy, predictions, features_1d, features_2d
 
 
+    def signal_to_noise(signal):
+        signal_power = np.sum(np.square(signal))  
+        noise_power = np.sum(np.square(signal - np.mean(signal)))  
+        snr = 10 * np.log10(signal_power / noise_power) 
+        return snr
 
+    def calculate_features(signal):
+        mean = np.mean(signal)
+        rms = np.sqrt(np.mean(np.square(signal)))
+        std_dev = np.std(signal)
+        shape_factor = rms / mean
+        kurt = kurtosis(signal)
+        skewness = skew(signal)
+        peak_amp = np.max(np.abs(signal))
+        crest_factor = peak_amp / rms
+        impulse_factor = np.max(np.abs(signal)) / np.mean(np.abs(signal))
+        snr = signal_to_noise(signal)  
+        variance = np.var(signal)
+        energy = np.sum(np.square(signal))
+        entr = entropy(np.abs(signal))
+        margin_factor = np.max(signal) / rms
+
+        return [mean, rms, std_dev, shape_factor, kurt, skewness, peak_amp,
+                crest_factor, impulse_factor, snr, variance, energy, entr, margin_factor]
+
+
+    def train_and_evaluate_model(X_train, X_test, y_train, y_test, calculate_features):
+        X_train_features = np.array([calculate_features(sample) for sample in X_train])
+        X_test_features = np.array([calculate_features(sample) for sample in X_test])
+
+        # Normalize features
+        scaler = MinMaxScaler()
+        X_train_normalized = scaler.fit_transform(X_train_features)
+        X_test_normalized = scaler.transform(X_test_features)
+
+        # Dimensionality reduction using NCA
+        y_train_reshaped = np.argmax(y_train, axis=1)
+        nca = NeighborhoodComponentsAnalysis(n_components=6)  
+        X_train_reduced = nca.fit_transform(X_train_normalized, y_train_reshaped)
+        X_test_reduced = nca.transform(X_test_normalized)
+
+        random.seed(42)
+        model = models.Sequential([
+            Dense(64, activation='relu', input_shape=(6,)),
+            Dense(32, activation='relu'),
+            Dense(4, activation='softmax') 
+        ])
+
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+        history = model.fit(X_train_reduced, y_train, epochs=30, batch_size=64, shuffle=True, validation_data=(X_test_reduced, y_test))
+
+        # Evaluate the model
+        loss, accuracy = model.evaluate(X_test_reduced, y_test)
+        return accuracy
+
+# Example usage in Streamlit:
+# accuracy = train_and_evaluate_model(X_train, X_test, y_train, y_test, calculate_features)
+# st.text(f"Test Accuracy: {accuracy}")
 
 
 
 
     st.sidebar.title("Select your Model")
     # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
-    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Combined Feature Extraction using 1D & 2DCNN"))
+    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction"))
 
     if model_option == "ANN":
         st.title("ANN model results")
@@ -534,8 +597,8 @@ try:
             plot_diagonal_values(cm, encoder, motor_load)
 
 
-    elif model_option == "Combined Feature Extraction using 1D & 2DCNN":
-        st.title("Combined Feature Extraction using 1D & 2DCNN")
+    elif model_option == "Feature Extraction + SVM":
+        st.title("Combined Feature Extraction using 1D & 2D CNN + SVM")
 
         X_train2d = X_train.reshape((X_train.shape[0], 1024, 1, 1))
         X_test2d = X_test.reshape((X_test.shape[0], 1024, 1, 1))
@@ -599,6 +662,22 @@ try:
             plot_confusion_matrix(y_test, predictions, encoder, motor_load)
             cm = confusion_matrix(y_test, predictions, normalize='true')
             plot_diagonal_values(cm, encoder, motor_load)
+
+
+    elif model_option == "Manual Feature Extraction":
+            st.title("Manual Feature Extraction")
+            expander = st.expander("See Results here", expanded=False)
+            with expander:
+                lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_gru_model(X_train, y_train, encoder)
+                
+                plot_tsne(X_train, y_train, encoder, lstm_model)
+                plot_accuracy(lstm_history)
+                y_pred = lstm_model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)            
 
 
 
