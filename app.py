@@ -21,6 +21,7 @@ from scipy.stats import kurtosis, skew, entropy
 from scipy.signal import find_peaks
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.neighbors import NeighborhoodComponentsAnalysis
+from sklearn.ensemble import RandomForestClassifier
 
 
 
@@ -493,8 +494,11 @@ try:
         return [mean, rms, std_dev, shape_factor, kurt, skewness, peak_amp,
                 crest_factor, impulse_factor, snr, variance, energy, entr, margin_factor]
 
+    feature_names = ["Mean", "RMS", "Standard Deviation", "Shape Factor", "Kurtosis",
+                 "Skewness", "Peak Amplitude", "Crest Factor", "Impulse Factor",
+                 "SNR", "Variance", "Energy", "Entropy", "Margin Factor"]
 
-    def train_and_evaluate_model(X_train, X_test, y_train, y_test, calculate_features):
+    def manual_feature_extraction(X_train, X_test, y_train, y_test, calculate_features):
         X_train_features = np.array([calculate_features(sample) for sample in X_train])
         X_test_features = np.array([calculate_features(sample) for sample in X_test])
 
@@ -509,7 +513,6 @@ try:
         X_train_reduced = nca.fit_transform(X_train_normalized, y_train_reshaped)
         X_test_reduced = nca.transform(X_test_normalized)
 
-        random.seed(42)
         model = models.Sequential([
             Dense(64, activation='relu', input_shape=(6,)),
             Dense(32, activation='relu'),
@@ -521,11 +524,11 @@ try:
 
         # Evaluate the model
         loss, accuracy = model.evaluate(X_test_reduced, y_test)
-        return accuracy
+        predictions = model.predict(X_test_reduced)
 
-# Example usage in Streamlit:
-# accuracy = train_and_evaluate_model(X_train, X_test, y_train, y_test, calculate_features)
-# st.text(f"Test Accuracy: {accuracy}")
+
+        return accuracy, history, model, predictions, X_train_features
+
 
 
 
@@ -665,19 +668,45 @@ try:
 
 
     elif model_option == "Manual Feature Extraction":
-            st.title("Manual Feature Extraction")
-            expander = st.expander("See Results here", expanded=False)
-            with expander:
-                lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_gru_model(X_train, y_train, encoder)
-                
-                plot_tsne(X_train, y_train, encoder, lstm_model)
-                plot_accuracy(lstm_history)
-                y_pred = lstm_model.predict(X_test)
-                y_pred_labels = inv_Transform_result(y_pred)
-                y_true_labels = inv_Transform_result(y_test)
-                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-                plot_diagonal_values(cm, encoder, motor_load)            
+        st.title("Manual Feature Extraction")
+        accuracy, history, model, predictions, X_train_features = manual_feature_extraction(X_train, X_test, y_train, y_test, calculate_features)
+        st.text(f"Accuracy: {accuracy*100:.2f}%")
+
+        expander = st.expander("See Results here", expanded=False)
+        with expander:
+            rf_classifier = RandomForestClassifier(n_estimators=100, random_state=42)
+            rf_classifier.fit(X_train_features, y_train)
+
+            # Get feature importances
+            feature_importances = rf_classifier.feature_importances_
+
+            indices = np.argsort(feature_importances)[::-1]
+
+            st.write("Feature ranking:")
+            for f in range(X_train_features.shape[1]):
+                st.write("%d. %s (%f)" % (f + 1, feature_names[indices[f]], feature_importances[indices[f]]))
+
+            fig, ax = plt.subplots(figsize=(10, 6))
+            ax.bar(range(X_train_features.shape[1]), feature_importances[indices], color="b", align="center")
+            ax.set_title("Feature Importances")
+            ax.set_xticks(range(X_train_features.shape[1]))
+            ax.set_xticklabels([feature_names[i] for i in indices], rotation=45, ha='right')
+            ax.set_xlim([-1, X_train_features.shape[1]])
+            ax.set_xlabel("Feature")
+            ax.set_ylabel("Importance")
+
+            # Display the plot in Streamlit
+            st.pyplot(fig)
+            y_test_reshaped = np.argmax(y_test, axis=1)
+            y_pred_labels = np.argmax(predictions, axis=1)  # Convert one-hot encoded predictions to categorical labels
+            plot_accuracy(history)
+
+            plot_confusion_matrix(y_test_reshaped, y_pred_labels, encoder, motor_load)
+            cm = confusion_matrix(y_test_reshaped, y_pred_labels, normalize='true')
+            plot_diagonal_values(cm, encoder, motor_load)
+
+
+
 
 
 
