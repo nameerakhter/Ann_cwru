@@ -14,6 +14,10 @@ from tensorflow.keras import models, layers
 from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten
 from tensorflow.keras.utils import to_categorical
 from sklearn.manifold import TSNE
+from sklearn.svm import SVC
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Conv1D,MaxPooling1D, Reshape
+
+
 
 max_entries_per_file_cwru = 120000
 max_entries_per_file_noise_lab = 512000
@@ -406,12 +410,66 @@ try:
         loss, accuracy = model.evaluate(X_test, y_test)
 
         return model, history, loss, accuracy
+    
+
+
+    def feature_extract_1d_2d(X_train1d, X_train2d, y_train, X_test1d, X_test2d, y_test, win_len=1024):
+        np.random.seed(42)
+        tf.random.set_seed(42)
+
+        input_shape_1d = (win_len, 1)
+        input_shape_2d = (win_len, 1, 1)
+
+        # 1D CNN model
+        cnn_model_1d = models.Sequential([
+            Conv1D(32, kernel_size=3, activation='relu', input_shape=input_shape_1d, padding='same'),
+            MaxPooling1D(pool_size=2, strides=5, padding='same'),
+            Conv1D(64, kernel_size=3, activation='relu', padding='same'),
+            MaxPooling1D(pool_size=2, strides=3, padding='same'),
+            Flatten(),
+            Dense(128, activation='relu')
+        ])
+
+        # 2D CNN model
+        cnn_model_2d = models.Sequential([
+            Conv2D(32, kernel_size=(20, 3), activation='relu', input_shape=input_shape_2d, padding='same'),
+            MaxPooling2D((20, 2), strides=(5, 5), padding='same'),
+            Conv2D(64, (10, 3), activation='relu', padding='same'),
+            MaxPooling2D(pool_size=(10, 2), strides=(3, 3), padding='same'),
+            Flatten(),
+            Dense(128, activation='relu')
+        ])
+
+        # Extract features from both models
+        features_1d = cnn_model_1d.predict(X_train)
+        features_2d = cnn_model_2d.predict(X_train2d)
+
+        features_1d_test = cnn_model_1d.predict(X_test)
+        features_2d_test = cnn_model_2d.predict(X_test2d)
+
+        # Concatenate features
+        combined_features = np.concatenate([features_1d, features_2d], axis=1)
+        combined_features_test = np.concatenate([features_1d_test, features_2d_test], axis=1)
+
+        # Train SVM on combined features
+        svm_model = SVC(kernel='rbf')  
+        svm_model.fit(combined_features, y_train)
+        predictions = svm_model.predict(combined_features_test)
+
+        # Calculate the accuracy
+        accuracy = svm_model.score(combined_features_test, y_test)
+
+        return accuracy, predictions, features_1d, features_2d
+
+
+
+
 
 
 
     st.sidebar.title("Select your Model")
     # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
-    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU"))
+    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Combined Feature Extraction using 1D & 2DCNN"))
 
     if model_option == "ANN":
         st.title("ANN model results")
@@ -474,6 +532,74 @@ try:
             plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
             cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
             plot_diagonal_values(cm, encoder, motor_load)
+
+
+    elif model_option == "Combined Feature Extraction using 1D & 2DCNN":
+        st.title("Combined Feature Extraction using 1D & 2DCNN")
+
+        X_train2d = X_train.reshape((X_train.shape[0], 1024, 1, 1))
+        X_test2d = X_test.reshape((X_test.shape[0], 1024, 1, 1))
+
+        y_train = encoder.inverse_transform(np.argmax(y_train, axis=1))
+        y_test = encoder.inverse_transform(np.argmax(y_test, axis=1))
+        
+        accuracy, predictions, features_1d, features_2d = feature_extract_1d_2d(X_train, X_train2d, y_train, X_test, X_test2d, y_test)
+        
+        st.text(f"Accuracy: {accuracy*100:.2f}%")
+        
+        expander = st.expander("See Results here", expanded=False)
+        with expander:
+            X_reshaped = X.reshape((X.shape[0], -1))
+
+            tsne_original = TSNE(n_components=2, random_state=42)
+            tsne_embeddings_original = tsne_original.fit_transform(X_reshaped)
+
+            # Plot t-SNE embeddings for original data
+            fig, ax = plt.subplots(figsize=(10, 8))
+            for label in np.unique(Y):
+                indices = Y == label
+                ax.scatter(tsne_embeddings_original[indices, 0], tsne_embeddings_original[indices, 1], label=label)
+            ax.set_title('t-SNE Visualization of Original Data')
+            ax.set_xlabel('t-SNE Component 1')
+            ax.set_ylabel('t-SNE Component 2')
+            ax.legend()
+
+            # Display the plot in Streamlit
+            st.pyplot(fig)
+
+            tsne_train = TSNE(n_components=2, random_state=42)
+            tsne_embeddings_train = tsne_train.fit_transform(features_1d)
+            fig, ax = plt.subplots(figsize=(10, 8))
+            for label in np.unique(y_train):
+                indices = y_train == label  
+                ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
+            ax.set_title('t-SNE Visualization after features extracted from 1D CNN')
+            ax.set_xlabel('t-SNE Component 1')
+            ax.set_ylabel('t-SNE Component 2')
+            ax.legend()
+            st.pyplot(fig)
+
+
+            tsne_train = TSNE(n_components=2, random_state=42)
+            tsne_embeddings_train = tsne_train.fit_transform(features_2d)
+
+            # Plot t-SNE embeddings for features extracted from 2D CNN
+            fig, ax = plt.subplots(figsize=(10, 8))
+            for label in np.unique(y_train):
+                indices = y_train == label  
+                ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
+            ax.set_title('t-SNE Visualization after features extracted from 2D CNN')
+            ax.set_xlabel('t-SNE Component 1')
+            ax.set_ylabel('t-SNE Component 2')
+            ax.legend()
+
+            # Display the plot in Streamlit
+            st.pyplot(fig)
+
+            plot_confusion_matrix(y_test, predictions, encoder, motor_load)
+            cm = confusion_matrix(y_test, predictions, normalize='true')
+            plot_diagonal_values(cm, encoder, motor_load)
+
 
 
 except NameError:
