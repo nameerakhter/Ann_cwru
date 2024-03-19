@@ -23,6 +23,8 @@ from sklearn.preprocessing import MinMaxScaler
 from sklearn.neighbors import NeighborhoodComponentsAnalysis
 from sklearn.ensemble import RandomForestClassifier
 
+st.set_page_config(page_title="VibraNet: Deep Learning Models for Vibration Signal Analysis", layout="wide")
+
 
 
 
@@ -92,20 +94,77 @@ elif data_option == ".csv":
     noise_lab_files = st.sidebar.file_uploader("Upload Noise Lab Files", accept_multiple_files=True)
 
 # Process uploaded files
+# if data_option == ".mat" and cwru_files:
+#     combined_df, dfs, total_entries = load_cwru_data(cwru_files)
+#     motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
+#     st.title("Visualise the files you uploaded")
+#     expander = st.expander("expand to see plot for individual files", expanded=False)
+#     with expander:
+#         for i, df_temp in enumerate(dfs):  
+#             st.subheader(f"Plot of DE_data for {cwru_files[i].name[:-4]}")
+#             fig, ax = plt.subplots()  # create a new figure
+#             ax.plot(df_temp['DE_data'])
+#             ax.set_xlabel('Index')
+#             ax.set_ylabel('DE_data')
+#             ax.set_title(f'DE_data for {cwru_files[i].name[:-4]}')
+#             # st.pyplot(fig)  
+#             st.pyplot(fig, clear_figure=True, use_container_width=True)
+    
 if data_option == ".mat" and cwru_files:
     combined_df, dfs, total_entries = load_cwru_data(cwru_files)
     motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
     st.title("Visualise the files you uploaded")
     expander = st.expander("expand to see plot for individual files", expanded=False)
     with expander:
+        num_plots = len(dfs)
+        max_plots_per_row = 3
+        num_rows = -(-num_plots // max_plots_per_row)  # Ceiling division to calculate the number of rows needed
+        fig, axes = plt.subplots(num_rows, max_plots_per_row, figsize=(15, 4 * num_rows), constrained_layout=True)  # Adjust figsize
+        axes = axes.flatten()  # Flatten the axes array for easy plotting
+        
         for i, df_temp in enumerate(dfs):  
-            st.subheader(f"Plot of DE_data for {cwru_files[i].name[:-4]}")
-            fig, ax = plt.subplots()  # create a new figure
-            ax.plot(df_temp['DE_data'])
-            ax.set_xlabel('Index')
-            ax.set_ylabel('DE_data')
-            ax.set_title(f'DE_data for {cwru_files[i].name[:-4]}')
-            st.pyplot(fig)  
+            row = i // max_plots_per_row  # Calculate the row index
+            col = i % max_plots_per_row  # Calculate the column index
+            
+            axes[i].plot(df_temp['DE_data'])
+            axes[i].set_xlabel('Index')
+            axes[i].set_ylabel('DE_data')
+            axes[i].set_title(f'DE_data for {cwru_files[i].name[:-4]}')
+
+        # Hide empty subplots
+        for j in range(num_plots, num_rows * max_plots_per_row):
+            fig.delaxes(axes[j])
+
+        st.pyplot(fig, clear_figure=True, use_container_width=True)
+
+
+
+
+# elif data_option == ".csv" and noise_lab_files:
+#     combined_df, total_entries = load_noise_lab_data(noise_lab_files)
+#     motor_load = st.sidebar.text_input("Enter Motor Load for Noise Lab Data", '')
+    
+#     if combined_df.empty:
+#         st.warning("No data loaded. Please check your files.")
+#     else:
+#         st.title("Visualize the files you uploaded")
+#         expander = st.expander("Expand to see plot for individual files", expanded=False)
+#         with expander:
+#             for i, file in enumerate(noise_lab_files):  
+#                 if file.name.endswith('.csv'):
+#                     st.subheader(f"Plot of Sensor Data for {file.name[:-4]}")
+#                     fig, ax = plt.subplots()  # create a new figure
+#                     ax.plot(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
+#                     ax.set_xlabel('Frequency')
+#                     ax.set_ylabel('DE data')
+#                     ax.set_title(f'DE Data for {file.name[:-4]}')
+#                     # ax.set_xticks(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
+#                     st.pyplot(fig)
+#                 else:
+#                     st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
+        
+
+
 
 
 elif data_option == ".csv" and noise_lab_files:
@@ -118,18 +177,26 @@ elif data_option == ".csv" and noise_lab_files:
         st.title("Visualize the files you uploaded")
         expander = st.expander("Expand to see plot for individual files", expanded=False)
         with expander:
+            num_files = len(noise_lab_files)
+            num_plots_per_row = 3
+            num_rows = (num_files + num_plots_per_row - 1) // num_plots_per_row
+            fig, axes = plt.subplots(num_rows, num_plots_per_row, figsize=(15, num_rows * 5))
             for i, file in enumerate(noise_lab_files):  
                 if file.name.endswith('.csv'):
-                    st.subheader(f"Plot of Sensor Data for {file.name[:-4]}")
-                    fig, ax = plt.subplots()  # create a new figure
+                    row_index = i // num_plots_per_row
+                    col_index = i % num_plots_per_row
+                    ax = axes[row_index, col_index] if num_rows > 1 else axes[col_index]
                     ax.plot(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
                     ax.set_xlabel('Frequency')
                     ax.set_ylabel('DE data')
                     ax.set_title(f'DE Data for {file.name[:-4]}')
-                    # ax.set_xticks(combined_df[combined_df['fault'] == file.name.split('_')[0]]['1'])
-                    st.pyplot(fig)
                 else:
                     st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
+            plt.tight_layout(pad=3.0)
+            st.pyplot(fig)
+
+
+      
 
 
 if 'combined_df' in globals() and len(combined_df) > 0:
