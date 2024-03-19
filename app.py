@@ -1,4 +1,5 @@
 import streamlit as st
+import time
 import pandas as pd
 import numpy as np
 import os
@@ -83,15 +84,29 @@ def load_noise_lab_data(files):
 
 
 st.sidebar.title("Data Selection")
-data_option = st.sidebar.radio("Select File format you are uploading:", (".mat", ".csv"))
+data_option = st.sidebar.radio("Select File format you are uploading:", (".mat", ".csv"), horizontal=True)
 
 if data_option == ".mat":
     st.sidebar.write("Caution⚠️: For best results Upload at least three files from CWRU")
     cwru_files = st.sidebar.file_uploader("Upload CWRU Files", accept_multiple_files=True)
+    if cwru_files:
+        with st.spinner('Uploading files...'):
+            time.sleep(5) 
+            success_message = st.empty()
+            success_message.success('Done!')
+            time.sleep(2)  
+            success_message.empty()
 
 elif data_option == ".csv":
     st.sidebar.write("Caution⚠️: For best results Upload at least three files from Noise Lab:")
     noise_lab_files = st.sidebar.file_uploader("Upload Noise Lab Files", accept_multiple_files=True)
+    if noise_lab_files:
+        with st.spinner('Uploading files...'):
+            time.sleep(7)  
+            success_message = st.empty()
+            success_message.success('Done!')
+            time.sleep(3) 
+            success_message.empty()
 
 # Process uploaded files
 # if data_option == ".mat" and cwru_files:
