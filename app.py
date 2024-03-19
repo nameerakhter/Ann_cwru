@@ -741,8 +741,8 @@ try:
                     lstm_model.summary()
                     model_summary_str = sys.stdout.getvalue()
                 st.text(model_summary_str)
-                st.write('Number of Epochs:', 60)
-                st.write('Batch Size:', 16)
+                st.write('Number of Epochs:', 30)
+                st.write('Batch Size:', 32)
                 st.text(f'Activation functions: Relu, Softmax(output layer)')
                 st.text(f'Optimiser: Adam')
                 st.text(f'loss fucntion: categorical_crossentropy')
@@ -823,38 +823,43 @@ try:
         accuracy, history, model, predictions, X_train_features = manual_feature_extraction(X_train, X_test, y_train, y_test, calculate_features)
         st.text(f"Accuracy: {accuracy*100:.2f}%")
 
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            rf_classifier = RandomForestClassifier(n_estimators=100, random_state=42)
-            rf_classifier.fit(X_train_features, y_train)
+        left, right = st.columns(2)
+        with left:
+            expander = st.expander("See Manually Extracted Features", expanded=False)
+            with expander:
+                rf_classifier = RandomForestClassifier(n_estimators=100, random_state=42)
+                rf_classifier.fit(X_train_features, y_train)
 
-            # Get feature importances
-            feature_importances = rf_classifier.feature_importances_
+                # Get feature importances
+                feature_importances = rf_classifier.feature_importances_
 
-            indices = np.argsort(feature_importances)[::-1]
+                indices = np.argsort(feature_importances)[::-1]
 
-            st.write("Feature ranking:")
-            for f in range(X_train_features.shape[1]):
-                st.write("%d. %s (%f)" % (f + 1, feature_names[indices[f]], feature_importances[indices[f]]))
+                st.write("Feature ranking:")
+                for f in range(X_train_features.shape[1]):
+                    st.write("%d. %s (%f)" % (f + 1, feature_names[indices[f]], feature_importances[indices[f]]))
 
-            fig, ax = plt.subplots(figsize=(10, 6))
-            ax.bar(range(X_train_features.shape[1]), feature_importances[indices], color="b", align="center")
-            ax.set_title("Feature Importances")
-            ax.set_xticks(range(X_train_features.shape[1]))
-            ax.set_xticklabels([feature_names[i] for i in indices], rotation=45, ha='right')
-            ax.set_xlim([-1, X_train_features.shape[1]])
-            ax.set_xlabel("Feature")
-            ax.set_ylabel("Importance")
+                fig, ax = plt.subplots(figsize=(10, 6))
+                ax.bar(range(X_train_features.shape[1]), feature_importances[indices], color="b", align="center")
+                ax.set_title("Feature Importances")
+                ax.set_xticks(range(X_train_features.shape[1]))
+                ax.set_xticklabels([feature_names[i] for i in indices], rotation=45, ha='right')
+                ax.set_xlim([-1, X_train_features.shape[1]])
+                ax.set_xlabel("Feature")
+                ax.set_ylabel("Importance")
 
-            # Display the plot in Streamlit
-            st.pyplot(fig)
-            y_test_reshaped = np.argmax(y_test, axis=1)
-            y_pred_labels = np.argmax(predictions, axis=1)  # Convert one-hot encoded predictions to categorical labels
-            plot_accuracy(history)
+                # Display the plot in Streamlit
+                st.pyplot(fig)
+        with right:
+            expander = st.expander("See Performance here", expanded=False)
+            with expander:
+                y_test_reshaped = np.argmax(y_test, axis=1)
+                y_pred_labels = np.argmax(predictions, axis=1)  # Convert one-hot encoded predictions to categorical labels
+                plot_accuracy(history)
 
-            plot_confusion_matrix(y_test_reshaped, y_pred_labels, encoder, motor_load)
-            cm = confusion_matrix(y_test_reshaped, y_pred_labels, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+                plot_confusion_matrix(y_test_reshaped, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_test_reshaped, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)
 
 
 
