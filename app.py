@@ -605,7 +605,7 @@ try:
         model = models.Sequential([
             Dense(64, activation='relu', input_shape=(6,)),
             Dense(32, activation='relu'),
-            Dense(4, activation='softmax') 
+            Dense(len(encoder.classes_), activation='softmax') 
         ])
 
         model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
