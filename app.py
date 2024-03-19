@@ -2,6 +2,9 @@ import streamlit as st
 import time
 import pandas as pd
 import numpy as np
+from io import StringIO
+import contextlib
+import sys
 import os
 import scipy
 import matplotlib.pyplot as plt
@@ -93,7 +96,7 @@ if data_option == ".mat":
         with st.spinner('Uploading files...'):
             time.sleep(5) 
             success_message = st.empty()
-            success_message.success('Done!')
+            success_message.success('Files uploaded sucessfully!')
             time.sleep(2)  
             success_message.empty()
 
@@ -104,7 +107,7 @@ elif data_option == ".csv":
         with st.spinner('Uploading files...'):
             time.sleep(7)  
             success_message = st.empty()
-            success_message.success('Done!')
+            success_message.success('Files uploaded sucessfully!')
             time.sleep(3) 
             success_message.empty()
 
@@ -128,7 +131,7 @@ elif data_option == ".csv":
 if data_option == ".mat" and cwru_files:
     combined_df, dfs, total_entries = load_cwru_data(cwru_files)
     motor_load = st.sidebar.text_input("Enter Motor Load for CWRU Data", '0hp')
-    st.title("Visualise the files you uploaded")
+    st.title("Visualise the files you uploaded 🗃️")
     expander = st.expander("expand to see plot for individual files", expanded=False)
     with expander:
         num_plots = len(dfs)
@@ -189,7 +192,7 @@ elif data_option == ".csv" and noise_lab_files:
     if combined_df.empty:
         st.warning("No data loaded. Please check your files.")
     else:
-        st.title("Visualize the files you uploaded")
+        st.title("Visualize the files you uploaded 🗃️")
         expander = st.expander("Expand to see plot for individual files", expanded=False)
         with expander:
             num_files = len(noise_lab_files)
@@ -209,46 +212,34 @@ elif data_option == ".csv" and noise_lab_files:
                     st.warning(f"Ignoring file: {file.name}. Only .csv files are supported for Noise Lab data.")
             plt.tight_layout(pad=3.0)
             st.pyplot(fig)
+    
 
 
       
 
-
-if 'combined_df' in globals() and len(combined_df) > 0:
-    st.title("Data Overview")
-    expander = st.expander("expand to see data overview", expanded=False)
-    with expander:
-        st.write("Data loaded successfully!")
-        st.write(f"Total entries selected: {total_entries}")
-        st.write(combined_df)
-        
-        csv_filename = f'{motor_load}.csv'
-        combined_df.to_csv(csv_filename, index=False)
-        st.write(f"Data saved to {csv_filename}")
-
-
-def prepare_data(df, win_len, stride):
-    X = []
-    Y = []
-
-    for faults in df['fault'].unique():
-        df_temp_2 = df[df['fault'] == faults]
-        for i in np.arange(0, len(df_temp_2) - (win_len), stride):
-            temp = df_temp_2.iloc[i:i + win_len, :-1].values
-            X.append(temp)
-            Y.append(df_temp_2.iloc[i + win_len, -1])
-
-    X = np.array(X)
-    X = X.reshape((X.shape[0], win_len))
-
-    Y = np.array(Y)
-    encoder.fit(Y)
-    encoded_Y = encoder.transform(Y)
-    OHE_Y = to_categorical(encoded_Y)
-
-    return X, OHE_Y, Y
-
 try:
+    def prepare_data(df, win_len, stride):
+        X = []
+        Y = []
+
+        for faults in df['fault'].unique():
+            df_temp_2 = df[df['fault'] == faults]
+            for i in np.arange(0, len(df_temp_2) - (win_len), stride):
+                temp = df_temp_2.iloc[i:i + win_len, :-1].values
+                X.append(temp)
+                Y.append(df_temp_2.iloc[i + win_len, -1])
+
+        X = np.array(X)
+        X = X.reshape((X.shape[0], win_len))
+
+        Y = np.array(Y)
+        encoder.fit(Y)
+        encoded_Y = encoder.transform(Y)
+        OHE_Y = to_categorical(encoded_Y)
+
+        return X, OHE_Y, Y
+
+
     X, OHE_Y, Y = prepare_data(combined_df, 1024, 512)
     X_train, X_test, y_train, y_test = train_test_split(X, OHE_Y, test_size=0.3, random_state=42, shuffle=True)
 
@@ -269,10 +260,26 @@ try:
                         legend="full",
                         alpha=0.3)
         st.pyplot(fig)
-    expander = st.expander("Expland to see the plot of combined data here", expanded=False)
-    with expander:
-        plot_tsne_before(X,Y)
-    y_train_labels = np.argmax(y_train, axis=1)
+
+    if 'combined_df' in globals() and len(combined_df) > 0:
+        st.title("know more about your data 🥝")
+        left, right = st.columns(2)   
+        with left:     
+            expander = st.expander("expand to see data overview", expanded=False)
+            with expander:
+                st.write("Data loaded successfully!")
+                st.write(f"Total entries selected: {total_entries}")
+                st.write(combined_df)
+                
+                csv_filename = f'{motor_load}.csv'
+                combined_df.to_csv(csv_filename, index=False)
+                st.write(f"Data saved to {csv_filename}")
+
+        with right:     
+            expander = st.expander("Expland to see the plot of combined data here", expanded=False)
+            with expander:
+                plot_tsne_before(X,Y)
+                y_train_labels = np.argmax(y_train, axis=1)
 
 
 
@@ -614,41 +621,70 @@ try:
 
 
 
-
     st.sidebar.title("Select your Model")
     # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
     model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction"))
 
     if model_option == "ANN":
         st.title("ANN model results")
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
-            plot_tsne(X_train, y_train_labels, encoder, model)
-            plot_accuracy(history)
-            y_pred = model.predict(X_test)
-            y_pred_labels = inv_Transform_result(y_pred)
-            y_true_labels = inv_Transform_result(y_test)
-            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+        left, right = st.columns(2)   
+        with left:
+            expander = st.expander("See Model performance here", expanded=False)
+            with expander:
+                model, history, X_train, X_test, y_train, y_test = train_ann(X, Y, encoder)
+                plot_tsne(X_train, y_train_labels, encoder, model)
+                plot_accuracy(history)
+                y_pred = model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)
+        with right:
+            expander = st.expander("know more about your model", expanded=False)
+            with expander:
+                st.subheader("Model Summary")
+                with contextlib.redirect_stdout(StringIO()):
+                    model.summary()
+                    model_summary_str = sys.stdout.getvalue()
+                st.text(model_summary_str)
+                st.write('Number of Epochs:', 20)
+                st.write('Batch Size:', 16)
+                st.text(f'Activation functions: Relu, Softmax(output layer)')
+                st.text(f'Optimiser: Adam')
+                st.text(f'loss fucntion: categorical_crossentropy')
         
 
 
     elif model_option == "1D CNN":
         st.title("1D CNN Model results")
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            model, history, X_train, X_test, y_train, y_test = train_cnn(X_train, y_train, encoder)
-            
-            plot_tsne(X_train, y_train, encoder, model)
-            plot_accuracy(history)
-            y_pred = model.predict(X_test)
-            y_pred_labels = inv_Transform_result(y_pred)
-            y_true_labels = inv_Transform_result(y_test)
-            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+        left, right = st.columns(2)   
+        with left:
+            expander = st.expander("See Model Performance", expanded=False)
+            with expander:
+                model, history, X_train, X_test, y_train, y_test = train_cnn(X_train, y_train, encoder)
+                
+                plot_tsne(X_train, y_train, encoder, model)
+                plot_accuracy(history)
+                y_pred = model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)
+        with right:
+            expander = st.expander("know more about your model", expanded=False)
+            with expander:
+                st.subheader("Model Summary")
+                with contextlib.redirect_stdout(StringIO()):
+                    model.summary()
+                    model_summary_str = sys.stdout.getvalue()
+                st.text(model_summary_str)
+                st.write('Number of Epochs:', 15)
+                st.write('Batch Size:', 100)
+                st.text(f'Activation functions: Relu, Softmax(output layer)')
+                st.text(f'Optimiser: Adam')
+                st.text(f'loss fucntion: categorical_crossentropy')
 
 
     elif model_option == "1D CNN+LSTM":
@@ -694,59 +730,62 @@ try:
         accuracy, predictions, features_1d, features_2d = feature_extract_1d_2d(X_train, X_train2d, y_train, X_test, X_test2d, y_test)
         
         st.text(f"Accuracy: {accuracy*100:.2f}%")
-        
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            X_reshaped = X.reshape((X.shape[0], -1))
+        left, right = st.columns(2)
+        with left:
+            expander = st.expander("Visualize the features extraceted here", expanded=False)
+            with expander:
+                X_reshaped = X.reshape((X.shape[0], -1))
 
-            tsne_original = TSNE(n_components=2, random_state=42)
-            tsne_embeddings_original = tsne_original.fit_transform(X_reshaped)
+                tsne_original = TSNE(n_components=2, random_state=42)
+                tsne_embeddings_original = tsne_original.fit_transform(X_reshaped)
 
-            # Plot t-SNE embeddings for original data
-            fig, ax = plt.subplots(figsize=(10, 8))
-            for label in np.unique(Y):
-                indices = Y == label
-                ax.scatter(tsne_embeddings_original[indices, 0], tsne_embeddings_original[indices, 1], label=label)
-            ax.set_title('t-SNE Visualization of Original Data')
-            ax.set_xlabel('t-SNE Component 1')
-            ax.set_ylabel('t-SNE Component 2')
-            ax.legend()
+                # Plot t-SNE embeddings for original data
+                fig, ax = plt.subplots(figsize=(10, 8))
+                for label in np.unique(Y):
+                    indices = Y == label
+                    ax.scatter(tsne_embeddings_original[indices, 0], tsne_embeddings_original[indices, 1], label=label)
+                ax.set_title('t-SNE Visualization of Original Data')
+                ax.set_xlabel('t-SNE Component 1')
+                ax.set_ylabel('t-SNE Component 2')
+                ax.legend()
 
-            # Display the plot in Streamlit
-            st.pyplot(fig)
+                # Display the plot in Streamlit
+                st.pyplot(fig)
 
-            tsne_train = TSNE(n_components=2, random_state=42)
-            tsne_embeddings_train = tsne_train.fit_transform(features_1d)
-            fig, ax = plt.subplots(figsize=(10, 8))
-            for label in np.unique(y_train):
-                indices = y_train == label  
-                ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
-            ax.set_title('t-SNE Visualization after features extracted from 1D CNN')
-            ax.set_xlabel('t-SNE Component 1')
-            ax.set_ylabel('t-SNE Component 2')
-            ax.legend()
-            st.pyplot(fig)
+                tsne_train = TSNE(n_components=2, random_state=42)
+                tsne_embeddings_train = tsne_train.fit_transform(features_1d)
+                fig, ax = plt.subplots(figsize=(10, 8))
+                for label in np.unique(y_train):
+                    indices = y_train == label  
+                    ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
+                ax.set_title('t-SNE Visualization after features extracted from 1D CNN')
+                ax.set_xlabel('t-SNE Component 1')
+                ax.set_ylabel('t-SNE Component 2')
+                ax.legend()
+                st.pyplot(fig)
 
 
-            tsne_train = TSNE(n_components=2, random_state=42)
-            tsne_embeddings_train = tsne_train.fit_transform(features_2d)
+                tsne_train = TSNE(n_components=2, random_state=42)
+                tsne_embeddings_train = tsne_train.fit_transform(features_2d)
 
-            # Plot t-SNE embeddings for features extracted from 2D CNN
-            fig, ax = plt.subplots(figsize=(10, 8))
-            for label in np.unique(y_train):
-                indices = y_train == label  
-                ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
-            ax.set_title('t-SNE Visualization after features extracted from 2D CNN')
-            ax.set_xlabel('t-SNE Component 1')
-            ax.set_ylabel('t-SNE Component 2')
-            ax.legend()
+                # Plot t-SNE embeddings for features extracted from 2D CNN
+                fig, ax = plt.subplots(figsize=(10, 8))
+                for label in np.unique(y_train):
+                    indices = y_train == label  
+                    ax.scatter(tsne_embeddings_train[indices, 0], tsne_embeddings_train[indices, 1], label=label)
+                ax.set_title('t-SNE Visualization after features extracted from 2D CNN')
+                ax.set_xlabel('t-SNE Component 1')
+                ax.set_ylabel('t-SNE Component 2')
+                ax.legend()
 
-            # Display the plot in Streamlit
-            st.pyplot(fig)
-
-            plot_confusion_matrix(y_test, predictions, encoder, motor_load)
-            cm = confusion_matrix(y_test, predictions, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+                # Display the plot in Streamlit
+                st.pyplot(fig)
+            with right:
+                expander = st.expander("Model Performance", expanded=False)
+                with expander:
+                    plot_confusion_matrix(y_test, predictions, encoder, motor_load)
+                    cm = confusion_matrix(y_test, predictions, normalize='true')
+                    plot_diagonal_values(cm, encoder, motor_load)
 
 
     elif model_option == "Manual Feature Extraction":
