@@ -689,33 +689,63 @@ try:
 
     elif model_option == "1D CNN+LSTM":
         st.title("1D CNN+LSTM Model results")
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_lstm_model(X_train, y_train, encoder)
-            
-            plot_tsne(X_train, y_train, encoder, lstm_model)
-            plot_accuracy(lstm_history)
-            y_pred = lstm_model.predict(X_test)
-            y_pred_labels = inv_Transform_result(y_pred)
-            y_true_labels = inv_Transform_result(y_test)
-            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+        left, right = st.columns(2)   
+        with left:
+            expander = st.expander("See Results here", expanded=False)
+            with expander:
+                lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_lstm_model(X_train, y_train, encoder)
+                
+                plot_tsne(X_train, y_train, encoder, lstm_model)
+                plot_accuracy(lstm_history)
+                y_pred = lstm_model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)
+        with right:
+            expander = st.expander("know more about your model", expanded=False)
+            with expander:
+                st.subheader("Model Summary")
+                with contextlib.redirect_stdout(StringIO()):
+                    lstm_model.summary()
+                    model_summary_str = sys.stdout.getvalue()
+                st.text(model_summary_str)
+                st.write('Number of Epochs:', 60)
+                st.write('Batch Size:', 16)
+                st.text(f'Activation functions: Relu, Softmax(output layer)')
+                st.text(f'Optimiser: Adam')
+                st.text(f'loss fucntion: categorical_crossentropy')
 
     elif model_option == "1D CNN+GRU":
         st.title("1D CNN+GRU Model results")
-        expander = st.expander("See Results here", expanded=False)
-        with expander:
-            lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_gru_model(X_train, y_train, encoder)
-            
-            plot_tsne(X_train, y_train, encoder, lstm_model)
-            plot_accuracy(lstm_history)
-            y_pred = lstm_model.predict(X_test)
-            y_pred_labels = inv_Transform_result(y_pred)
-            y_true_labels = inv_Transform_result(y_test)
-            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
-            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
-            plot_diagonal_values(cm, encoder, motor_load)
+        left, right = st.columns(2)   
+        with left:
+            expander = st.expander("See Results here", expanded=False)
+            with expander:
+                lstm_model, lstm_history, lstm_loss, lstm_accuracy = train_gru_model(X_train, y_train, encoder)
+                
+                plot_tsne(X_train, y_train, encoder, lstm_model)
+                plot_accuracy(lstm_history)
+                y_pred = lstm_model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+                plot_diagonal_values(cm, encoder, motor_load)
+        with right:
+            expander = st.expander("know more about your model", expanded=False)
+            with expander:
+                st.subheader("Model Summary")
+                with contextlib.redirect_stdout(StringIO()):
+                    lstm_model.summary()
+                    model_summary_str = sys.stdout.getvalue()
+                st.text(model_summary_str)
+                st.write('Number of Epochs:', 60)
+                st.write('Batch Size:', 16)
+                st.text(f'Activation functions: Relu, Softmax(output layer)')
+                st.text(f'Optimiser: Adam')
+                st.text(f'loss fucntion: categorical_crossentropy')
 
 
     elif model_option == "Feature Extraction + SVM":
