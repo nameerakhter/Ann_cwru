@@ -1,6 +1,4 @@
-<hr>
-
-# Vibration Signal Analysis for Fault Detection using Deep Learning
+# Vibration Signal Analysis for Accurate Fault Detection in Rolling Bearing using Deep Learning
 
 This repository contains code vibration signal analysis on the Case Western Reserve University (CWRU) & Noise lab dataset for accurate fault detection using deep learning. Through this I aimed to develop and compare the performance of various deep learning & Machiner learning models  like  Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), Long Short-Term Memory (LSTM), Gated Recurrent Unit (GRU), Support vector Machine (SVM) etc.
 
