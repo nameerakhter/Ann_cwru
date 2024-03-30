@@ -2,15 +2,18 @@
 
 # Vibration Signal Analysis for Fault Detection using Deep Learning
 
-This repository contains code for performing vibration signal analysis on the Case Western Reserve University (CWRU) dataset for accurate fault detection utilizing deep learning techniques. The project aims to develop and compare the performance of various deep learning architectures including Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), 1D CNN combined with Long Short-Term Memory (LSTM), and 1D CNN combined with Gated Recurrent Unit (GRU).
+This repository contains code vibration signal analysis on the Case Western Reserve University (CWRU) & Noise lab dataset for accurate fault detection using deep learning. Through this I aimed to develop and compare the performance of various deep learning & Machiner learning models  like  Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), Long Short-Term Memory (LSTM), Gated Recurrent Unit (GRU), Support vector Machine (SVM) etc.
 
-Overview
+## Problem Statement:
+Induction motor is a electromechanical energy conversion device in all industrial processes. However, it is subjected to many undesirable stresses, which can cause faults leading to failure. These machines contians of numerous elements, such as stator, rotor, shaft, and bearings. Numerous studies regarding the possibility of induction motor failures, reveal that a bearing fault is the top common fault category that accounts for one-third of the entire defects, and the failure of these REBs is one of the most common causes ofmachine breakdown resulting in severe loss of safety and property and even the crash of the machine or loss of the lives in some cases. Thus there is a need to detect these faults as early as possible to take appropriate measures.
+
+### Overview
 Vibration signal analysis is crucial in detecting faults in rotating machinery, and the CWRU dataset provides a rich source of real-world vibration data for this purpose. Deep learning techniques have shown promising results in fault detection tasks due to their ability to automatically learn intricate patterns from raw sensor data.
 
-Dataset
+### Dataset
 The Case Western Reserve University (CWRU) bearing dataset is widely used for research in machinery fault diagnosis. It consists of vibration signals collected from various faults occurring in bearings under different operating conditions. The dataset provides a valuable resource for training and evaluating fault detection models.
 
-Techniques Used
+### Techniques Used
 Artificial Neural Networks (ANN): A basic neural network architecture is employed to learn patterns from vibration signals for fault detection.
 
 1D Convolutional Neural Networks (1D CNN): Convolutional layers are utilized to automatically extract relevant features from the 1D vibration signal data.
