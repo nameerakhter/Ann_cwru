@@ -1,4 +1,4 @@
-# Vibration Signal Analysis for Accurate Fault Detection in Rolling Bearing using Deep Learning
+# Vibration Signal Analysis for Accurate Fault Detection in Rolling Bearing using Deep Learning 
 
 This repository contains code vibration signal analysis on the Case Western Reserve University (CWRU) & Noise lab dataset for accurate fault detection using deep learning. Through this I aimed to develop and compare the performance of various deep learning & Machiner learning models  like  Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), Long Short-Term Memory (LSTM), Gated Recurrent Unit (GRU), Support vector Machine (SVM) etc.
 
@@ -9,10 +9,20 @@ Induction motor is a electromechanical energy conversion device in all industri
 Vibration signal analysis is crucial in detecting faults in rotating machinery, and the CWRU dataset provides a rich source of real-world vibration data for this purpose. Deep learning techniques have shown promising results in fault detection tasks due to their ability to automatically learn intricate patterns from raw sensor data.
 
 ### Dataset
-The Case Western Reserve University (CWRU) bearing dataset is widely used for research in machinery fault diagnosis. It consists of vibration signals collected from various faults occurring in bearings under different operating conditions. The dataset provides a valuable resource for training and evaluating fault detection models.
+The <ins> Case Western Reserve University (CWRU) </ins> bearing dataset is widely used for research in machinery fault diagnosis. It consists of vibration signals collected from various faults occurring in bearings under different operating conditions. The dataset provides a valuable resource for training and evaluating fault detection models.
+
+The <ins> NoiseLab data</ins> was fairly simple data with a size much larger to as compared to CWRU.
+
+<ins> Hence, the challenge was not to just attain the desired fault prediction accuracy but also make the models work on both the datasets </ins>
 
 ### Techniques Used
+
+For traversing the data we used a __sliding window__  function with a 50% overlap. 
+
+Sliding window also offers a solution to make further processing computationally efficient. By segmenting data into windows, features capturing the characteristics of each segment can be extracted. Furthermore, using 50% window overlap captures information at boundaries, leading to a more comprehensive understanding of the sequence.
 Artificial Neural Networks (ANN): A basic neural network architecture is employed to learn patterns from vibration signals for fault detection.
+
+### Models implemented:
 
 1D Convolutional Neural Networks (1D CNN): Convolutional layers are utilized to automatically extract relevant features from the 1D vibration signal data.
 
