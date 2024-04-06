@@ -36,8 +36,9 @@ Also added a code for manual feature extraction
 <div style="display: flex; justify-content: Center;">
   
 ## This is how the streamlit app will look like
-  
-![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/ce6aa6e5-20ba-4ffd-8903-aa70697d3cc9) ![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/43f2ad65-66f0-492d-9c14-3f7e3ebef997) ![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/c97fed42-6ec5-4beb-82dc-1e02bc814b87)
+![streamlit ss](https://github.com/nameerakhter/Ann_cwru/assets/120779958/946cc3b6-2714-4b37-8a20-9dfe5d4b6068)
+![streamlit ss1](https://github.com/nameerakhter/Ann_cwru/assets/120779958/3f4a31b0-99c6-4177-8f34-fd177cdc85be)
+
 
 <div></div> <div></div>
 
