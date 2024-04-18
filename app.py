@@ -935,8 +935,8 @@ try:
                 st.write('Batch Size:', 32)
                 st.text(f'Activation functions: Relu, Softmax(output layer)')
                 st.text(f'Optimiser:Adam')
-                st.text('Learning rate reduced on validation accuracy hits plateau by a factor of', 0.1)
-                st.text('starting LR =',0.001)
+                st.write('Learning rate reduced on validation accuracy hits plateau by a factor of', 0.1)
+                st.write('starting LR =',0.001)
                 st.text(f'loss fucntion: categorical_crossentropy')
 
 
