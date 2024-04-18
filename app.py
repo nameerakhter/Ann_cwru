@@ -15,7 +15,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix
 import tensorflow as tf
 from tensorflow.keras import models, layers
-from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten
+from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten,concatenate, GlobalAveragePooling1D,GlobalMaxPooling2D, AveragePooling2D,Input
+from keras.models import Model
+from keras.callbacks import ReduceLROnPlateau
 from tensorflow.keras.utils import to_categorical
 from sklearn.manifold import TSNE
 from sklearn.svm import SVC
@@ -617,13 +619,59 @@ try:
 
 
         return accuracy, history, model, predictions, X_train_features
+    
+    def feature_alignment_vibration(win_len, RF, X_train, y_train, X_test, y_test):
+        input_layer = Input(shape=(win_len,1))
+
+        # Implement parallel convolutional layers with different kernel sizes
+        conv_1 = Conv1D(filters=64, kernel_size=9, padding='same', activation='relu')(input_layer)
+        conv_2 = Conv1D(filters=64, kernel_size=17, padding='same', activation='relu')(input_layer)
+        conv_3 = Conv1D(filters=64, kernel_size=33, padding='same', activation='relu')(input_layer)
+        conv_4 = Conv1D(filters=64, kernel_size=65, padding='same', activation='relu')(input_layer)
+
+        # Concatenate the output feature maps from all convolutional layers
+        concatenated = concatenate([conv_1, conv_2, conv_3, conv_4],axis=-1)
+        # Max-pooling layer with calculated RF
+        max_pooling = MaxPooling1D(pool_size=int(RF))(concatenated)  
+
+        # Add Global Average Pooling layer
+        global_avg_pooling = GlobalAveragePooling1D()(max_pooling)
+
+        dense_layer_2 = Dense(100, activation='relu')(global_avg_pooling)
+
+        output_layer = Dense(4, activation='softmax')(dense_layer_2)
+
+        # Define the model
+        model = Model(inputs=input_layer, outputs=output_layer)
+
+        # Compile the model
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+
+        # Define learning rate reduction callback
+        reduce_lr = ReduceLROnPlateau(monitor='val_loss', 
+                                    factor=0.1, 
+                                    patience=5, 
+                                    min_lr=1e-10, 
+                                    verbose=1)
+
+        # Train the model
+        history = model.fit(X_train, y_train, 
+                            epochs=20, 
+                            batch_size=32, 
+                            validation_split=0.2,
+                            callbacks=[reduce_lr])
+
+        # Evaluate the model on test data
+        loss, accuracy = model.evaluate(X_test, y_test)
+
+        return model, history, loss, accuracy
 
 
 
 
     st.sidebar.title("Select your Model")
     # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
-    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction"))
+    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction", "Feature Aignment using adaptive MaxPool"))
 
     if model_option == "ANN":
         st.title("ANN model results")
@@ -861,6 +909,35 @@ try:
                 cm = confusion_matrix(y_test_reshaped, y_pred_labels, normalize='true')
                 plot_diagonal_values(cm, encoder, motor_load)
 
+    elif model_option == "Feature Aignment using adaptive MaxPool":
+        st.title("Feature Aignment using adaptive MaxPool")
+        model, history, loss, accuracy = feature_alignment_vibration(1024, 5, X_train, y_train, X_test, y_test)
+        left, right = st.columns(2)
+        with left:
+            expander = st.expander("See Manually Extracted Features", expanded=False)
+            with expander:
+                plot_accuracy(history)
+                y_pred = model.predict(X_test)
+                y_pred_labels = inv_Transform_result(y_pred)
+                y_true_labels = inv_Transform_result(y_test)
+                plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+
+        with right:
+            expander = st.expander("know more about your model", expanded=False)
+            with expander:
+                st.subheader("Model Summary")
+                with contextlib.redirect_stdout(StringIO()):
+                    model.summary()
+                    model_summary_str = sys.stdout.getvalue()
+                st.text(model_summary_str)
+                st.write('Number of Epochs:', 20)
+                st.write('Batch Size:', 32)
+                st.text(f'Activation functions: Relu, Softmax(output layer)')
+                st.text(f'Optimiser:Adam')
+                st.text('Learning rate reduced on validation accuracy hits plateau by a factor of', 0.1)
+                st.text('starting LR =',0.001)
+                st.text(f'loss fucntion: categorical_crossentropy')
 
 
 
