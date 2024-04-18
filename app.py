@@ -220,7 +220,7 @@ elif data_option == ".csv" and noise_lab_files:
       
 
 try:
-    def prepare_data(df, win_len, stride):
+    def prepare_data_signal(df, win_len, stride):
         X = []
         Y = []
 
@@ -240,9 +240,37 @@ try:
         OHE_Y = to_categorical(encoded_Y)
 
         return X, OHE_Y, Y
+    
+    def prepare_data_image(df, win_len, stride):
+        X1 = []
+        Y = []
+
+        for faults in df['fault'].unique():
+            df_temp_2 = df[df['fault'] == faults]
+            for i in np.arange(0, len(df_temp_2) - (win_len), stride):
+                temp = df_temp_2.iloc[i:i + win_len, :-1].values
+                temp = temp.reshape((1, -1))
+                # Normalize image
+                scaler = MinMaxScaler(feature_range=(0, 1))
+                temp_normalized = scaler.fit_transform(temp.T).T
+                X1.append(temp_normalized)
+                Y.append(df_temp_2.iloc[i + win_len, -1])
+
+        X1 = np.array(X1)
+        Y = np.array(Y)
+
+        X1_normalized = X1.reshape((len(X1), 32, 32, 1))
 
 
-    X, OHE_Y, Y = prepare_data(combined_df, 1024, 512)
+        Y = np.array(Y)
+        encoder.fit(Y)
+        encoded_Y = encoder.transform(Y)
+        OHE_Y = to_categorical(encoded_Y)
+
+        return X1,X1_normalized, OHE_Y, Y
+
+
+    X, OHE_Y, Y = prepare_data_signal(combined_df, 1024, 512)
     X_train, X_test, y_train, y_test = train_test_split(X, OHE_Y, test_size=0.3, random_state=42, shuffle=True)
 
     st.write(f'Training Data Shape:{X_train.shape}')
@@ -671,7 +699,7 @@ try:
 
     st.sidebar.title("Select your Model")
     # st.sidebar.warning('⚠️ Training time for each model depends on the user PC.')
-    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction", "Feature Aignment using adaptive MaxPool"))
+    model_option = st.sidebar.radio("Select Model", ("ANN", "1D CNN", "1D CNN+LSTM", "1D CNN+GRU", "Feature Extraction + SVM", "Manual Feature Extraction", "MSCNN-FA", "CNN using various pooling layers"))
 
     if model_option == "ANN":
         st.title("ANN model results")
@@ -909,8 +937,8 @@ try:
                 cm = confusion_matrix(y_test_reshaped, y_pred_labels, normalize='true')
                 plot_diagonal_values(cm, encoder, motor_load)
 
-    elif model_option == "Feature Aignment using adaptive MaxPool":
-        st.title("Feature Aignment using adaptive MaxPool")
+    elif model_option == "MSCNN-FA":
+        st.title("Multiscale CNN with feature alignment using adaptive Maxpooling")
         model, history, loss, accuracy = feature_alignment_vibration(1024, 5, X_train, y_train, X_test, y_test)
         left, right = st.columns(2)
         with left:
@@ -938,6 +966,17 @@ try:
                 st.write('Learning rate reduced on validation accuracy hits plateau by a factor of', 0.1)
                 st.write('starting LR =',0.001)
                 st.text(f'loss fucntion: categorical_crossentropy')
+
+    elif model_option == "CNN using various pooling layers":
+        st.title("Training 4 CNN layers in parallel and then using pooling layer combination before classification")
+
+        X1,X1_normalized, OHE_Y, Y = prepare_data_image(combined_df, 1024, 512)
+        X_train, X_test, y_train, y_test = train_test_split(X1_normalized, OHE_Y, test_size=0.3, random_state=42, shuffle=True)
+
+        st.write(f'Training Data Shape:{X_train.shape}')
+        st.write(f'Testing Data Shape:{X_test.shape}')
+
+
 
 
 
