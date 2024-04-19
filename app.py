@@ -1,4 +1,5 @@
 import streamlit as st
+from streamlit_option_menu import option_menu
 import time
 import pandas as pd
 import numpy as np
@@ -15,7 +16,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix
 import tensorflow as tf
 from tensorflow.keras import models, layers
-from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten,concatenate, GlobalAveragePooling1D,GlobalMaxPooling2D, AveragePooling2D,Input
+from tensorflow.keras.layers import Dense, Conv1D, MaxPooling1D, Flatten,concatenate, GlobalAveragePooling1D,GlobalMaxPooling2D, AveragePooling2D,Input,BatchNormalization
 from keras.models import Model
 from keras.callbacks import ReduceLROnPlateau
 from tensorflow.keras.utils import to_categorical
@@ -667,7 +668,7 @@ try:
 
         dense_layer_2 = Dense(100, activation='relu')(global_avg_pooling)
 
-        output_layer = Dense(4, activation='softmax')(dense_layer_2)
+        output_layer = Dense(len(encoder.classes_), activation='softmax')(dense_layer_2)
 
         # Define the model
         model = Model(inputs=input_layer, outputs=output_layer)
@@ -693,6 +694,53 @@ try:
         loss, accuracy = model.evaluate(X_test, y_test)
 
         return model, history, loss, accuracy
+    
+    def pool_comb_mp(win_len, RF, X_train, y_train, X_test, y_test):
+        input_layer = Input(shape=(32, 32, 1))
+        branch1 = Conv2D(64, kernel_size=(3, 3), padding='same', activation='relu')(input_layer)
+        branch1 = BatchNormalization()(branch1)
+        branch1 = MaxPooling2D(pool_size=(5, 5))(branch1)
+
+        branch2 = Conv2D(64, kernel_size=(3, 3), padding='same', activation='relu')(input_layer)
+        branch2 = BatchNormalization()(branch2)
+        branch2 = MaxPooling2D(pool_size=(5, 5))(branch2)
+
+        branch3 = Conv2D(64, kernel_size=(3, 3), padding='same', activation='relu')(input_layer)
+        branch3 = BatchNormalization()(branch3)
+        branch3 = MaxPooling2D(pool_size=(5, 5))(branch3)
+
+        branch4 = Conv2D(64, kernel_size=(3, 3), padding='same', activation='relu')(input_layer)
+        branch4 = BatchNormalization()(branch4)
+        branch4 = MaxPooling2D(pool_size=(5, 5))(branch4)
+
+
+        merged = concatenate([branch1, branch2, branch3, branch4], axis=-1)
+        flatten_layer = Flatten()(merged)
+
+        output_layer = Dense(len(encoder.classes_), activation='softmax')(flatten_layer)  
+
+        model = Model(inputs=input_layer, outputs=output_layer)
+
+        reduce_lr = ReduceLROnPlateau(monitor='val_loss', 
+                                    factor=0.1, 
+                                    patience=5, 
+                                    min_lr=1e-10, 
+                                    verbose=1)
+
+        model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+
+        history = model.fit(X_train, y_train, 
+                            epochs=60, 
+                            batch_size=32, 
+                            validation_split=0.2,
+                            callbacks=[reduce_lr])
+
+        # Evaluate the model on test data
+        loss, accuracy = model.evaluate(X_test, y_test)
+
+        return model, history, loss, accuracy
+
+
 
 
 
@@ -940,6 +988,7 @@ try:
     elif model_option == "MSCNN-FA":
         st.title("Multiscale CNN with feature alignment using adaptive Maxpooling")
         model, history, loss, accuracy = feature_alignment_vibration(1024, 5, X_train, y_train, X_test, y_test)
+        st.text(f"Accuracy: {accuracy*100:.2f}%")
         left, right = st.columns(2)
         with left:
             expander = st.expander("See Manually Extracted Features", expanded=False)
@@ -963,18 +1012,54 @@ try:
                 st.write('Batch Size:', 32)
                 st.text(f'Activation functions: Relu, Softmax(output layer)')
                 st.text(f'Optimiser:Adam')
-                st.write('Learning rate reduced on validation accuracy hits plateau by a factor of', 0.1)
+                st.write('Learning rate reduced when validation loss hits plateau by a factor of', 0.1)
                 st.write('starting LR =',0.001)
                 st.text(f'loss fucntion: categorical_crossentropy')
 
     elif model_option == "CNN using various pooling layers":
-        st.title("Training 4 CNN layers in parallel and then using pooling layer combination before classification")
+        st.title("CNN with varied pooling layer combination")
 
         X1,X1_normalized, OHE_Y, Y = prepare_data_image(combined_df, 1024, 512)
         X_train, X_test, y_train, y_test = train_test_split(X1_normalized, OHE_Y, test_size=0.3, random_state=42, shuffle=True)
 
-        st.write(f'Training Data Shape:{X_train.shape}')
-        st.write(f'Testing Data Shape:{X_test.shape}')
+        st.write(f'Training Data reshaped to: {X_train.shape}')
+        st.write(f'Testing Data reshaped to: {X_test.shape}')
+        # with st.sidebar:
+            
+        pooling_option = option_menu("Select pooling layer type", ["MaxPooling", "AveragePooling", "GlobalMaxPooling", "GlobalAveragePooling","MaxPooling+ GlobalAveragePooling","MaxPooling + GlobalMaxPooling","AveragePooling +     GlobalAveragePooling","AveragePooling + GlobalMaxPooling", ],icons=["bi-dash-circle","bi-dash-circle","bi-dash-circle","bi-dash-circle","bi-dash-circle","bi-dash-circle","bi-dash-circle", "bi-dash-circle"],menu_icon="bi-layers-fill",default_index=0, orientation="horizontal",styles={"icon": { "font-size": "15px"},},    )
+
+        if pooling_option == "MaxPooling":
+                    model, history, loss, accuracy = pool_comb_mp(1024, 5, X_train, y_train, X_test, y_test)
+                    st.text(f"Accuracy: {accuracy*100:.2f}%")
+                    left, right = st.columns(2)
+                    with left:
+                        expander = st.expander("See Results here", expanded=False)
+                        with expander:
+                            plot_accuracy(history)
+                            y_pred = model.predict(X_test)
+                            y_pred_labels = inv_Transform_result(y_pred)
+                            y_true_labels = inv_Transform_result(y_test)
+                            plot_confusion_matrix(y_true_labels, y_pred_labels, encoder, motor_load)
+                            cm = confusion_matrix(y_true_labels, y_pred_labels, normalize='true')
+
+                    with right:
+                        expander = st.expander("know more about your model", expanded=False)
+                        with expander:
+                            st.subheader("Model Summary")
+                            with contextlib.redirect_stdout(StringIO()):
+                                model.summary()
+                                model_summary_str = sys.stdout.getvalue()
+                            st.text(model_summary_str)
+                            st.write('Number of Epochs:', 60)
+                            st.write('Batch Size:', 32)
+                            st.text(f'Activation functions: Relu, Softmax(output layer)')
+                            st.text(f'Optimiser:Adam')
+                            st.write('Learning rate reduced when validation loss hits plateau by a factor of', 0.1)
+                            st.write('starting LR =',0.001)
+                            st.text(f'loss fucntion: categorical_crossentropy')
+
+
+
 
 
 
