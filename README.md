@@ -53,7 +53,7 @@ Also added a code for manual feature extraction
 Clone the repository:
 
 ```bash
-git clone https://github.com/your_username/vibration-analysis.git](https://github.com/nameerakhter/Ann_cwru.git
+git clone https://github.com/nameerakhter/Ann_cwru
 ```
 
 <hr>
