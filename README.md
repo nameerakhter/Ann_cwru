@@ -1,92 +1,59 @@
-# Vibration Signal Analysis for Accurate Fault Detection in Rolling Bearing using Deep Learning 
+# One signal, nineteen answers
 
-This repository contains code vibration signal analysis on the Case Western Reserve University (CWRU) & Noise lab dataset for accurate fault detection using deep learning. Through this I aimed to develop and compare the performance of various deep learning & Machiner learning models  like  Artificial Neural Networks (ANN), 1D Convolutional Neural Networks (1D CNN), Long Short-Term Memory (LSTM), Gated Recurrent Unit (GRU), Support vector Machine (SVM) etc.
+Nineteen bearing fault models read the same vibration recordings. This repository trains them under
+one protocol and shows their saved answers on a website, woven into one cloth: each vertical thread
+is a test window, each row is a model.
 
-## Problem Statement:
-Induction motor is a electromechanical energy conversion device in all industrial processes. However, it is subjected to many undesirable stresses, which can cause faults leading to failure. These machines contains of numerous elements, such as stator, rotor, shaft, and bearings. Numerous studies regarding the possibility of induction motor failures, reveal that a bearing fault is the top common fault category that accounts for one-third of the entire defects, and the failure of these REBs is one of the most common causes ofmachine breakdown resulting in severe loss of safety and property and even the crash of the machine or loss of the lives in some cases. Thus there is a need to detect these faults as early as possible to take appropriate measures.
+Research by Muhammad Nameer Akhtar. Recordings by the
+[Case Western Reserve University Bearing Data Center](https://engineering.case.edu/bearingdatacenter).
 
-### Overview
-Vibration signal analysis is crucial in detecting faults in rotating machinery, and the CWRU dataset provides a rich source of real-world vibration data for this purpose. Deep learning techniques have shown promising results in fault detection tasks due to their ability to automatically learn intricate patterns from raw sensor data.
+## Where things are
 
-### Dataset
-The <ins> Case Western Reserve University (CWRU) </ins> bearing dataset is widely used for research in machinery fault diagnosis. It consists of vibration signals collected from various faults occurring in bearings under different operating conditions. The dataset provides a valuable resource for training and evaluating fault detection models.
+| Folder               | Content                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| `research/original/` | The eight notebooks, the Streamlit app and the README from 2024, unchanged |
+| `research/`          | The code that trains and tests all nineteen models                         |
+| `research/runs/`     | The answers of every training run                                          |
+| `public/data/`       | The files that the website reads, written from those runs                  |
+| `src/`               | The website                                                                |
 
-The <ins> NoiseLab data</ins> was fairly simple data with a size much larger to as compared to CWRU.
+## Run the website
 
-<ins> Hence, the challenge was not to just attain the desired fault prediction accuracy but also make the models work on both the datasets </ins>
+Needs [bun](https://bun.sh).
 
-### Techniques Used
-
-For traversing the data we used a __sliding window__  function with a 50% overlap. 
-
-Sliding window also offers a solution to make further processing computationally efficient. By segmenting data into windows, features capturing the characteristics of each segment can be extracted. Furthermore, using 50% window overlap captures information at boundaries, leading to a more comprehensive understanding of the sequence.
-Artificial Neural Networks (ANN): A basic neural network architecture is employed to learn patterns from vibration signals for fault detection.
-
-### Models implemented:
-
-1D Convolutional Neural Networks (1D CNN): Convolutional layers are utilized to automatically extract relevant features from the 1D vibration signal data.
-
-1D CNN + Long Short-Term Memory (LSTM): This architecture combines the feature extraction capabilities of 1D CNN with the sequential learning ability of LSTM networks.
-
-1D CNN + Gated Recurrent Unit (GRU): Similar to the LSTM combination, this architecture integrates 1D CNN with GRU cells for capturing temporal dependencies in the vibration signals.
-
-Also added a code for manual feature extraction
-
-<hr>  
-<div style="display: flex; justify-content: Center;">
-  
-## This is how the streamlit app will look like
-![streamlit ss](https://github.com/nameerakhter/Ann_cwru/assets/120779958/946cc3b6-2714-4b37-8a20-9dfe5d4b6068)
-![streamlit ss1](https://github.com/nameerakhter/Ann_cwru/assets/120779958/3f4a31b0-99c6-4177-8f34-fd177cdc85be)
-
-
-<div></div> <div></div>
-
-![image](https://github.com/nameerakhter/Ann_cwru/assets/120779958/79b62e42-b287-4677-9d40-1f3db8d0cefa)
-
-
-
-</div>
-
-
-## Usage
-Clone the repository:
-
-```bash
-git clone https://github.com/nameerakhter/Ann_cwru
+```sh
+bun install
+bun run dev
 ```
 
-<hr>
+`bun run check` runs the formatter, the linter and the type check. `bun run test` runs the tests.
+`bun run build` writes the site to `dist`.
 
-### Installation
+To host it on Vercel, import the repository and deploy. `vercel.json` holds all settings.
 
-To run this project, you'll need to install the required dependencies. Open your terminal and run the following command:
-Requirements: <br>
+## Run the research
 
-Create a virtual environment (optional but recommended):
+Needs [uv](https://docs.astral.sh/uv/). On a Mac, XGBoost also needs `brew install libomp`.
 
-```bash
-python -m venv venv
+```sh
+cd research
+uv sync
+uv run python download.py        # 48 recordings from CWRU
+uv run python evaluate.py        # trains every model, skips runs that exist
+uv run python original_setup.py  # the four-class setup of 2024, one change at a time
+uv run python notebooks_2024.py  # reads the scores printed in the original notebooks
+uv run python export.py          # writes public/data
 ```
-Activate the virtual environment:
 
-For Windows:
-```bash
-.\venv\Scripts\activate
-```
-Now, install the dependencies:
+`evaluate.py` keeps finished runs. Delete a file in `runs/` to train that model again. One run takes
+from seconds to about five minutes on an Apple laptop.
 
-```bash
-pip install -r requirements.txt
-```
-The following libraries are included in the requirements:
+## How the models are tested
 
-1. scipy<br>
-2. seaborn<br>
-3. numpy<br>
-4. pandas<br>
-5. matplotlib<br>
-6. scikit-learn<br>
-7. tensorflow<br>
-8. ipython<br>
-9. python-doc<br>
+Twelve conditions, four motor loads, windows of 1,024 samples at 12 kHz, three runs each.
+
+- **Later in time:** the first 70 % of each recording trains, the last 30 % tests.
+- **Shuffled windows:** half-overlapping windows, shuffled, as in the 2024 notebooks.
+- **New bearing:** all recordings of one fault size stay out of training.
+
+The method page of the website explains the details and the limits.

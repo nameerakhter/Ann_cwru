@@ -1,0 +1,104 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/special-gothic/standard.css';
+@import '@fontsource/special-gothic-condensed-one/latin-400.css';
+
+@theme {
+  --color-*: initial;
+  --color-ground: #10201b;
+  --color-raised: #1a2e27;
+  --color-line: #355046;
+  --color-quiet: #a9bbb1;
+  --color-thread: #efe7d6;
+  /* Tailor's chalk: tests and focus. The dyes in lib/dye.ts belong to the faults. */
+  --color-chalk: #7fe3b4;
+
+  --font-sans: 'Special Gothic Variable', 'Arial Narrow', sans-serif;
+  --font-tall: 'Special Gothic Condensed One', 'Arial Narrow', sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-thread);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-tall);
+    font-weight: 400;
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-chalk);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-chalk);
+    color: var(--color-ground);
+  }
+}
+
+@utility prose-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* A range input drawn as a shuttle on a thread. */
+@utility shuttle {
+  appearance: none;
+  height: 2rem;
+  width: 100%;
+  background: linear-gradient(var(--color-quiet), var(--color-quiet)) center / 100% 2px no-repeat;
+  cursor: grab;
+  outline-offset: 0;
+  &:active {
+    cursor: grabbing;
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 2.75rem;
+    height: 1.125rem;
+    background: var(--color-thread);
+    clip-path: polygon(0 50%, 22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%);
+  }
+  &::-moz-range-thumb {
+    border: 0;
+    border-radius: 0;
+    width: 2.75rem;
+    height: 1.125rem;
+    background: var(--color-thread);
+    clip-path: polygon(0 50%, 22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

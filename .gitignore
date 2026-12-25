@@ -82,3 +82,14 @@ STFT_NoiseLab_Plots
 
 a.png
 featuremap.png
+
+# Website and research code
+node_modules
+dist
+.DS_Store
+venv
+.venv
+__pycache__
+research/data
+.tanstack
+*.tsbuildinfo

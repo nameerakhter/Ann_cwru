@@ -1,0 +1,15 @@
+[project]
+name = "bearing-models-research"
+version = "1.0.0"
+description = "One shared protocol for every bearing fault model on the site"
+requires-python = "==3.12.*"
+dependencies = [
+  "numpy==2.5.5",
+  "scikit-learn==1.10.0",
+  "scipy==1.18.1",
+  "torch==2.16.0",
+  "xgboost==3.2.0",
+]
+
+[tool.uv]
+package = false
