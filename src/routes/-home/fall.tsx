@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router'
 
+import { StarIcon, StarLink } from '@/components/star-link'
 import type { ModelResult } from '@/lib/data'
 import { findModel } from '@/lib/models'
+import { cn } from '@/lib/utils'
 
 type ComponentProps = { models: ModelResult[] }
 
+const NEXT = 'border-t border-line py-5 font-tall leading-none hover:bg-raised'
 const TICKS = [100, 75, 50, 25, 0]
 
 /** One thread per model. It hangs from the score on known bearings down to the score on new ones. */
@@ -51,6 +54,10 @@ export function Fall({ models }: ComponentProps) {
         <NextLink to="/results">Compare all scores</NextLink>
         <NextLink to="/notebooks">See the notebooks from 2024</NextLink>
         <NextLink to="/method">Read how it was measured</NextLink>
+        <StarLink className={cn(NEXT, 'flex items-center gap-[0.3em]')}>
+          Star it on GitHub
+          <StarIcon className="size-[0.8em]" />
+        </StarLink>
       </nav>
     </section>
   )
@@ -94,7 +101,7 @@ type NextLinkProps = React.PropsWithChildren<{
 
 function NextLink({ to, children }: NextLinkProps) {
   return (
-    <Link to={to} className="border-t border-line py-5 font-tall leading-none hover:bg-raised">
+    <Link to={to} className={NEXT}>
       {children}
     </Link>
   )
