@@ -7,6 +7,8 @@ is a test window, each row is a model.
 Research by Muhammad Nameer Akhtar. Recordings by the
 [Case Western Reserve University Bearing Data Center](https://engineering.case.edu/bearingdatacenter).
 
+If this is useful to you, [star it on GitHub](https://github.com/nameerakhter/Ann_cwru).
+
 ## Where things are
 
 | Folder               | Content                                                                    |

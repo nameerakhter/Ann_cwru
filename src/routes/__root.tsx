@@ -1,6 +1,7 @@
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 
 import { NotFound } from '@/components/page-states'
+import { StarIcon, StarLink } from '@/components/star-link'
 import { CWRU_URL, REPOSITORY_URL } from '@/lib/links'
 
 export const Route = createRootRoute({ component: RootLayout, notFoundComponent: NotFound })
@@ -23,7 +24,10 @@ function RootLayout() {
               19
             </span>
           </Link>
-          <nav aria-label="Main" className="flex gap-4 text-[0.9375rem] sm:gap-8 sm:text-base">
+          <nav
+            aria-label="Main"
+            className="flex items-center gap-2.5 text-xs min-[380px]:gap-3.5 min-[380px]:text-[0.9375rem] sm:gap-8 sm:text-base"
+          >
             {NAV.map(({ to, label }) => (
               <Link
                 key={to}
@@ -33,6 +37,11 @@ function RootLayout() {
                 {label}
               </Link>
             ))}
+            <StarLink className="-mr-1.5 flex items-center gap-2 p-1.5 underline-offset-8 hover:underline sm:mr-0 sm:px-0">
+              <StarIcon className="size-5" />
+              <span className="max-sm:sr-only">Star</span>
+              <span className="sr-only"> on GitHub</span>
+            </StarLink>
           </nav>
         </div>
       </header>
@@ -48,9 +57,12 @@ function RootLayout() {
             </a>
             .
           </p>
-          <a className="prose-link" href={REPOSITORY_URL}>
-            Source code
-          </a>
+          <p className="flex gap-6">
+            <a className="prose-link" href={REPOSITORY_URL}>
+              Source code
+            </a>
+            <StarLink className="prose-link">Star on GitHub</StarLink>
+          </p>
         </div>
       </footer>
     </>
